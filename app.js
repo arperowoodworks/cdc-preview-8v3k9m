@@ -655,7 +655,7 @@
         '<div class="wallet-card">' +
           '<div style="display:flex;justify-content:space-between;align-items:center">' +
             '<div style="display:flex;align-items:center;gap:8px">' +
-              '<img src="assets/family-logo.svg" alt="Logo" style="width:34px;height:34px;border-radius:50%;border:1px solid var(--gold)" />' +
+              '<img src="assets/family-logo.png" alt="Logo" style="width:34px;height:34px;border-radius:50%;border:1px solid var(--gold)" />' +
               '<div><div class="gta" style="font-size:15px">APPLE / GOOGLE WALLET PASS</div><div class="small">XV Aniversario · Lienzo Los Pinos</div></div>' +
             '</div>' +
             '<span class="tag ok">QR READY</span>' +
