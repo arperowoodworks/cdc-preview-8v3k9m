@@ -35,14 +35,14 @@
       generated: true,
       id: "CDC-2026-8492",
       holder: "Alejandro Arpero",
-      passType: "Competitor Entry · AAA ($250 — Simulated)",
+      passType: "Inscripción de coleador · AAA ($250 — simulado)",
       scans: 0,
       lastScanAt: ""
     },
     crewRegistered: false,
     picks: { pk1: "Rafael Valdez", pk2: "Alejandro Arpero" },
     fanPoints: 240,
-    replayAngle: "Cámara Lienzo (Wide)",
+    replayAngle: "Cámara Lienzo (amplia)",
     replayPlaying: false,
     replayPct: 34,
     replayTimer: null,
@@ -77,7 +77,75 @@
     return '<div class="' + cls + '" style="display:grid;place-items:center;font:700 15px Oswald,sans-serif;color:var(--gold-soft)">' + esc(initials) + '</div>';
   }
 
+  /* ===== BASEBALL-CARD STYLE CARDS (full, uncropped photo) ===== */
+  function initialsOf(name){
+    return name.split(" ").map(p => p[0]).slice(0, 2).join("").toUpperCase();
+  }
+  function riderBaseballCard(r, opts){
+    opts = opts || {};
+    const standings = getDivStandings(r.division);
+    const idx = standings.findIndex(x => x.id === r.id);
+    const rank = idx >= 0 ? "#" + (idx + 1) : "—";
+    const n = Math.max(1, r.colas.length);
+    const avg = (riderTotal(r) / n).toFixed(1);
+    const totalColas = (r.seasons || []).reduce((a, x) => a + (Number(x.events) || 0) * 3, 0) || r.colas.length;
+    const seasonPts = (r.seasons && r.seasons[0]) ? r.seasons[0].totalPts : r.lifetimePoints;
+    const horses = D.horses.filter(h => (r.horseIds || []).includes(h.id)).map(h => h.name).join(" · ") || "—";
+    const photo = r.photo
+      ? '<img src="' + esc(r.photo) + '" alt="' + esc(r.name) + '" />'
+      : '<div class="bc-ph"><span class="bc-ph-ini">' + esc(initialsOf(r.name)) + '</span><span class="bc-ph-note">Foto próximamente</span></div>';
+    const tag = opts.modal ? "div" : "button";
+    const attrs = opts.modal ? "" : ' type="button" data-open-rider="' + esc(r.id) + '"';
+    return '<' + tag + ' class="bbcard' + (opts.compact ? " compact" : "") + '"' + attrs + '>' +
+      '<div class="bb-in">' +
+        '<div class="bb-top"><span class="bb-corner">' + esc(r.division) + '</span><span class="bb-brand">CDC · XV ANIVERSARIO</span><span class="bb-corner alt">' + rank + '</span></div>' +
+        '<div class="bb-photo">' + photo + '</div>' +
+        '<div class="bb-name">' + esc(r.name) + '</div>' +
+        '<div class="bb-sub">' + r.age + ' años · ' + esc(r.homeLienzo) + '</div>' +
+        '<div class="bb-stats">' +
+          '<div><b>' + avg + '</b><span>Promedio</span></div>' +
+          '<div><b>' + r.bestCola + '</b><span>Mejor colada</span></div>' +
+          '<div><b>' + totalColas + '</b><span>Coladas</span></div>' +
+          '<div><b>' + Number(seasonPts).toLocaleString() + '</b><span>Pts temporada</span></div>' +
+          '<div><b>' + rank + '</b><span>Lugar ' + esc(r.division) + '</span></div>' +
+          '<div><b class="sm">' + esc(horses) + '</b><span>Caballo</span></div>' +
+        '</div>' +
+        '<div class="bb-foot">DATOS DE EJEMPLO · PROMOCIONES ARPERO</div>' +
+      '</div>' +
+    '</' + tag + '>';
+  }
+  function horseBaseballCard(h, opts){
+    opts = opts || {};
+    const ranked = D.horses.slice().sort((a, b) => b.totalPts - a.totalPts);
+    const rank = "#" + (ranked.findIndex(x => x.id === h.id) + 1);
+    const actions = opts.actions === false ? "" :
+      '<div class="bb-actions">' +
+        '<button class="btn btn-sm" data-open-horse="' + esc(h.id) + '" type="button">Récord completo</button>' +
+        (h.forSale ? '<button class="btn btn-primary btn-sm" data-inquire-horse="' + esc(h.id) + '" type="button">Contactar vendedor (demo)</button>' : '') +
+      '</div>';
+    return '<div class="bbcard horse">' +
+      '<div class="bb-in">' +
+        '<div class="bb-top"><span class="bb-corner">' + esc(h.divisions.join("/")) + '</span><span class="bb-brand">REGISTRO DE CABALLOS</span><span class="bb-corner alt">' + rank + '</span></div>' +
+        '<div class="bb-photo"><img src="' + esc(h.photo) + '" alt="' + esc(h.name) + '" /></div>' +
+        '<div class="bb-name">' + esc(h.name) + '</div>' +
+        '<div class="bb-sub">' + esc(h.breed) + ' · ' + h.age + ' años · ' + esc(h.coat) + '</div>' +
+        '<div class="bb-sub">Propietario: <b>' + esc(h.owner) + '</b> · ' + (h.forSale ? '<span class="bb-sale">En venta ' + esc(h.price) + '</span>' : 'No está en venta') + '</div>' +
+        '<div class="bb-stats">' +
+          '<div><b>' + h.avgCola + '</b><span>Promedio</span></div>' +
+          '<div><b>' + h.bestCola + '</b><span>Mejor colada</span></div>' +
+          '<div><b>' + h.colas + '</b><span>Coladas</span></div>' +
+          '<div><b>' + h.totalPts + '</b><span>Puntos</span></div>' +
+          '<div><b>' + h.wins + '</b><span>Triunfos</span></div>' +
+          '<div><b>' + h.events + '</b><span>Eventos</span></div>' +
+        '</div>' +
+        actions +
+        '<div class="bb-foot">RÉCORD VERIFICADO POR JUECES · DATOS DE EJEMPLO</div>' +
+      '</div>' +
+    '</div>';
+  }
+
   /* ===== SPLASH SCREEN ===== */
+
   let splashTimer = null;
   function runSplash(){
     const sp = $("#splash");
@@ -108,7 +176,7 @@
   }
 
   function addNotification(icon, title, body){
-    D.notifications.unshift({ id: "n" + Date.now(), icon, title, body, time: "Just now", unread: true });
+    D.notifications.unshift({ id: "n" + Date.now(), icon, title, body, time: "Ahora mismo", unread: true });
     updateNotifBadge();
     showToast(title, body, icon);
   }
@@ -134,7 +202,7 @@
   /* ===== GTA MISSION PASSED ===== */
   function triggerMissionPassed(title, pts, detail){
     state.respect += pts;
-    $("#mpSub").textContent = title.toUpperCase() + " · +" + pts + " RESPECT";
+    $("#mpSub").textContent = title.toUpperCase() + " · +" + pts + " RESPETO";
     $("#mpDetail").textContent = detail;
     $("#missionOverlay").hidden = false;
     if (navigator.vibrate) try { navigator.vibrate([80, 40, 120]); } catch(_) {}
@@ -199,7 +267,7 @@
           '<div class="small">PTS</div>' +
         '</div>' +
       '</button>';
-    }).join("") : '<div class="muted" style="padding:10px 0">No sample riders in ' + esc(state.division) + ' yet. Use the Divisions Engine or Youth Calculator to assign riders.</div>';
+    }).join("") : '<div class="muted" style="padding:10px 0">Todavía no hay coleadores de ejemplo en ' + esc(state.division) + '. Usa el motor de categorías o la calculadora juvenil para asignar coleadores.</div>';
 
     const igPosts = D.announcements.map(p =>
       '<div class="ig-post">' +
@@ -213,11 +281,11 @@
       '<div class="card card-hero">' +
         '<div class="sec-head">' +
           '<div>' +
-            '<span class="tag gold">LIVE DEMO · XV ANIVERSARIO</span>' +
+            '<span class="tag gold">EN VIVO · DEMO · XV ANIVERSARIO</span>' +
             '<h2 class="gta" style="margin-top:6px">Lienzo Charro Los Pinos</h2>' +
-            '<div class="small">Nov 27–29, 2026 · Alvarado, TX · Promociones Arpero</div>' +
+            '<div class="small">27–29 nov 2026 · Alvarado, TX · Promociones Arpero</div>' +
           '</div>' +
-          '<button class="btn btn-primary btn-sm" id="btnTestAlert" type="button">🔔 Test Alert</button>' +
+          '<button class="btn btn-primary btn-sm" id="btnTestAlert" type="button">🔔 Probar aviso</button>' +
         '</div>' +
         '<div class="scroll-row" style="margin-top:8px">' + divPills + '</div>' +
         (leader ? (
@@ -225,39 +293,39 @@
             '<div style="display:flex;align-items:center;gap:10px;min-width:0">' +
               avatarHtml(leader, "avatar-sm") +
               '<div style="min-width:0">' +
-                '<div class="tag ok">LEADER · ' + esc(state.division) + '</div>' +
+                '<div class="tag ok">LÍDER · ' + esc(state.division) + '</div>' +
                 '<div style="font-weight:700;font-size:16px;margin-top:3px">' + esc(leader.name) + '</div>' +
-                '<div class="small">Tap any rider below for J1/J2/J3 &amp; Replays</div>' +
+                '<div class="small">Toca cualquier coleador abajo para ver J1/J2/J3 y repeticiones</div>' +
               '</div>' +
             '</div>' +
             '<div style="text-align:right">' +
               '<div class="gta leader-pts">' + riderTotal(leader) + '</div>' +
-              '<div class="small">TOTAL PTS</div>' +
+              '<div class="small">PTS TOTALES</div>' +
             '</div>' +
           '</div>'
         ) : '') +
         '<div class="queue-grid">' +
-          '<div class="q-slot now"><div class="lbl">EN PUERTA (UP NEXT)</div><div class="nm">Carlos Mendoza</div><div class="small">Cola 3 · AAA</div></div>' +
-          '<div class="q-slot"><div class="lbl">ON DECK (2ND)</div><div class="nm">Alejandro Arpero</div><div class="small">El Relámpago</div></div>' +
-          '<div class="q-slot"><div class="lbl">IN THE HOLE (3RD)</div><div class="nm">Héctor Treviño</div><div class="small">AA Finisher</div></div>' +
+          '<div class="q-slot now"><div class="lbl">EN PUERTA</div><div class="nm">Carlos Mendoza</div><div class="small">Cola 3 · AAA</div></div>' +
+          '<div class="q-slot"><div class="lbl">SIGUE (2.º)</div><div class="nm">Alejandro Arpero</div><div class="small">El Relámpago</div></div>' +
+          '<div class="q-slot"><div class="lbl">EN ESPERA (3.º)</div><div class="nm">Héctor Treviño</div><div class="small">Termina AA</div></div>' +
         '</div>' +
       '</div>' +
 
       '<div class="card">' +
         '<div class="sec-head">' +
-          '<h3 class="gta">Live Standings · ' + esc(state.division) + '</h3>' +
-          '<span class="tag">Per-Judge Verified</span>' +
+          '<h3 class="gta">Tabla en vivo · ' + esc(state.division) + '</h3>' +
+          '<span class="tag">Verificado por juez</span>' +
         '</div>' +
         standingsRows +
       '</div>' +
 
       '<div class="card">' +
         '<div class="sec-head">' +
-          '<h3 class="gta">📢 @promociones_arpero Feed</h3>' +
-          '<span class="tag gold">Simulated Feed</span>' +
+          '<h3 class="gta">📢 Avisos de @promociones_arpero</h3>' +
+          '<span class="tag gold">Avisos simulados</span>' +
         '</div>' +
         igPosts +
-        '<a class="btn btn-block btn-sm" href="' + esc(D.event.igUrl) + '" target="_blank" rel="noopener noreferrer" style="text-decoration:none;margin-top:4px">Open @promociones_arpero on Instagram ↗</a>' +
+        '<a class="btn btn-block btn-sm" href="' + esc(D.event.igUrl) + '" target="_blank" rel="noopener noreferrer" style="text-decoration:none;margin-top:4px">Abrir @promociones_arpero en Instagram ↗</a>' +
       '</div>';
   }
 
@@ -265,8 +333,8 @@
   function renderRiders(){
     const sub = state.sub.riders;
     const subNav = '<div class="subtabs">' +
-      '<button class="subtab ' + (sub === "lookup" ? "active" : "") + '" data-sub="riders:lookup" type="button">Lookup &amp; Profiles</button>' +
-      '<button class="subtab ' + (sub === "h2h" ? "active" : "") + '" data-sub="riders:h2h" type="button">Head-to-Head</button>' +
+      '<button class="subtab ' + (sub === "lookup" ? "active" : "") + '" data-sub="riders:lookup" type="button">Buscar y perfiles</button>' +
+      '<button class="subtab ' + (sub === "h2h" ? "active" : "") + '" data-sub="riders:h2h" type="button">Cara a cara</button>' +
       '<button class="subtab ' + (sub === "team" ? "active" : "") + '" data-sub="riders:team" type="button">Familia Arpero</button>' +
     '</div>';
 
@@ -280,46 +348,21 @@
       });
 
       return subNav +
-        '<div class="card card-hero">' +
-          '<div class="sec-head"><span class="tag gold">FEATURED COLEADOR CARD · DEMO / SAMPLE</span><span class="tag o">' + esc(alejandro.division) + '</span></div>' +
-          '<div style="display:flex;gap:12px;align-items:center">' +
-            avatarHtml(alejandro, "avatar-lg") +
-            '<div style="flex:1;min-width:0">' +
-              '<div class="gta" style="font-size:23px;line-height:1.05">' + esc(alejandro.name) + '</div>' +
-              '<div class="small" style="margin-top:3px">Age ' + alejandro.age + ' · ' + esc(alejandro.homeLienzo) + '</div>' +
-              '<div class="small">History: ' + esc(alejandro.divisionHistory.join(" → ")) + '</div>' +
-              '<button class="btn btn-primary btn-sm" data-open-rider="alejandro-arpero" style="margin-top:8px" type="button">Open Full Profile &amp; Horses</button>' +
-            '</div>' +
-          '</div>' +
-          '<div class="stat-grid four">' +
-            '<div class="stat-box"><b>' + alejandro.wins + '</b><span>Wins</span></div>' +
-            '<div class="stat-box"><b>' + alejandro.lifetimePoints.toLocaleString() + '</b><span>Lifetime Pts</span></div>' +
-            '<div class="stat-box"><b>' + alejandro.eventsEntered + '</b><span>Events</span></div>' +
-            '<div class="stat-box"><b>' + alejandro.bestCola + '</b><span>Best Cola</span></div>' +
-          '</div>' +
-        '</div>' +
+        '<div class="bb-section-label"><span class="tag gold">CARTA DESTACADA · DATOS DE EJEMPLO</span></div>' +
+        riderBaseballCard(alejandro) +
+        '<div style="height:12px"></div>' +
 
         '<div class="card">' +
-          '<div class="sec-head"><h3 class="gta">Public Competitor Lookup</h3><span class="tag">' + filtered.length + ' Riders</span></div>' +
-          '<div style="display:grid;grid-template-columns:1fr 124px;gap:8px;margin-bottom:10px">' +
-            '<input class="in" id="riderSearchIn" type="search" placeholder="Search name, lienzo, team…" value="' + esc(state.searchQuery) + '" />' +
+          '<div class="sec-head"><h3 class="gta">Búsqueda pública de coleadores</h3><span class="tag">' + filtered.length + ' coleadores</span></div>' +
+          '<div style="display:grid;grid-template-columns:minmax(0,1fr) 118px;gap:8px;margin-bottom:10px">' +
+            '<input class="in" id="riderSearchIn" type="search" placeholder="Buscar nombre o lienzo…" value="' + esc(state.searchQuery) + '" />' +
             '<select class="in" id="riderDivFilter">' +
-              '<option value="ALL">All Divs</option>' +
+              '<option value="ALL">Todas</option>' +
               D.divisions.map(d => '<option value="' + esc(d) + '" ' + (state.searchDiv === d ? "selected" : "") + '>' + esc(d) + '</option>').join("") +
             '</select>' +
           '</div>' +
-          filtered.map(r =>
-            '<button class="row-item" data-open-rider="' + esc(r.id) + '" type="button">' +
-              '<div style="display:flex;align-items:center;gap:10px;min-width:0">' +
-                avatarHtml(r, "avatar-sm") +
-                '<div style="min-width:0">' +
-                  '<div style="font-weight:700">' + esc(r.name) + ' <span class="tag o" style="margin-left:4px">' + esc(r.division) + '</span></div>' +
-                  '<div class="small">Age ' + r.age + ' · ' + esc(r.city) + ' · ' + r.wins + ' wins</div>' +
-                '</div>' +
-              '</div>' +
-              '<div class="gta" style="color:var(--gold-soft);font-size:18px">' + r.lifetimePoints.toLocaleString() + '<div class="small" style="font-family:Montserrat">LIFETIME</div></div>' +
-            '</button>'
-          ).join("") +
+          '<div class="bb-grid">' + filtered.map(r => riderBaseballCard(r, { compact: true })).join("") + '</div>' +
+        '</div>';
         '</div>';
     }
 
@@ -337,7 +380,7 @@
 
       return subNav +
         '<div class="card">' +
-          '<div class="sec-head"><h3 class="gta">⚔️ MLB / NFL-Style Head-to-Head</h3><span class="tag gold">Sample Stats</span></div>' +
+          '<div class="sec-head"><h3 class="gta">⚔️ Cara a cara · Estilo liga profesional</h3><span class="tag gold">Datos de ejemplo</span></div>' +
           '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px">' +
             '<select class="in" id="h2hSelA">' + opts(rA.id) + '</select>' +
             '<select class="in" id="h2hSelB">' + opts(rB.id) + '</select>' +
@@ -348,14 +391,14 @@
             '<div style="text-align:center;width:44%">' + avatarHtml(rB, "avatar-sm") + '<div style="font-weight:700;margin-top:4px">' + esc(rB.name) + '</div><span class="tag o">' + esc(rB.division) + '</span></div>' +
           '</div>' +
           '<table class="mini"><tbody>' +
-            cmpRow("Career Wins", rA.wins, rB.wins) +
-            cmpRow("Lifetime Points", rA.lifetimePoints, rB.lifetimePoints) +
-            cmpRow("Event Total (Live)", riderTotal(rA), riderTotal(rB)) +
-            cmpRow("Avg / Cola", Number(avgA), Number(avgB)) +
-            cmpRow("Best Single Cola", rA.bestCola, rB.bestCola) +
+            cmpRow("Triunfos de carrera", rA.wins, rB.wins) +
+            cmpRow("Puntos históricos", rA.lifetimePoints, rB.lifetimePoints) +
+            cmpRow("Total del evento (en vivo)", riderTotal(rA), riderTotal(rB)) +
+            cmpRow("Promedio por colada", Number(avgA), Number(avgB)) +
+            cmpRow("Mejor colada", rA.bestCola, rB.bestCola) +
             cmpRow("Redonda %", rA.redondaPct + "%", rB.redondaPct + "%") +
           '</tbody></table>' +
-          '<div class="small" style="margin-top:10px">Simulated Head-to-Head Meetings (2025–2026): <b>' + esc(rA.name) + ' 4 – 3 ' + esc(rB.name) + '</b></div>' +
+          '<div class="small" style="margin-top:10px">Enfrentamientos cara a cara simulados (2025–2026): <b>' + esc(rA.name) + ' 4 – 3 ' + esc(rB.name) + '</b></div>' +
         '</div>';
     }
 
@@ -364,23 +407,23 @@
     const crewPts = crew.reduce((s, r) => s + r.lifetimePoints, 0);
     return subNav +
       '<div class="card card-hero">' +
-        '<div class="sec-head"><div><span class="tag ok">SHARED FAMILY LOGIN</span><h2 class="gta" style="margin-top:4px">Cuadrilla Familia Arpero</h2></div><span class="tag gold">' + crew.length + ' Riders</span></div>' +
+        '<div class="sec-head"><div><span class="tag ok">CUENTA FAMILIAR COMPARTIDA</span><h2 class="gta" style="margin-top:4px">Cuadrilla Familia Arpero</h2></div><span class="tag gold">' + crew.length + ' coleadores</span></div>' +
         '<div class="stat-grid">' +
-          '<div class="stat-box"><b>' + crewWins + '</b><span>Combined Wins</span></div>' +
-          '<div class="stat-box"><b>' + crewPts.toLocaleString() + '</b><span>Family Points</span></div>' +
-          '<div class="stat-box"><b>3</b><span>Active Alerts</span></div>' +
+          '<div class="stat-box"><b>' + crewWins + '</b><span>Triunfos combinados</span></div>' +
+          '<div class="stat-box"><b>' + crewPts.toLocaleString() + '</b><span>Puntos familiares</span></div>' +
+          '<div class="stat-box"><b>3</b><span>Avisos activos</span></div>' +
         '</div>' +
-        '<div class="small" style="margin-bottom:10px">Unified Up-Next Alerts active for Alejandro (AAA), Oscar Jr. (AA), and Mateo (Juvenil 13–14).</div>' +
+        '<div class="small" style="margin-bottom:10px">Avisos de turno unificados activos para Alejandro (AAA), Oscar Jr. (AA) y Mateo (Juvenil 13–14).</div>' +
         crew.map(r =>
           '<button class="row-item" data-open-rider="' + esc(r.id) + '" type="button">' +
             '<div style="display:flex;align-items:center;gap:10px">' + avatarHtml(r, "avatar-sm") +
-              '<div><div style="font-weight:700">' + esc(r.name) + '</div><div class="small">' + esc(r.division) + ' · ' + r.wins + ' wins</div></div>' +
+              '<div><div style="font-weight:700">' + esc(r.name) + '</div><div class="small">' + esc(r.division) + ' · ' + r.wins + ' triunfos</div></div>' +
             '</div>' +
             '<div class="gta" style="font-size:20px;color:var(--gold-soft)">' + riderTotal(r) + ' PTS</div>' +
           '</button>'
         ).join("") +
         '<button class="btn btn-primary btn-block" id="btnRegisterCrew" type="button" style="margin-top:8px">' +
-          (state.crewRegistered ? "✅ Crew Registered & Passes Issued (Demo)" : "💳 Register & Pay for Whole Crew ($600 — Demo)") +
+          (state.crewRegistered ? "✅ Cuadrilla inscrita y pases emitidos (demo)" : "💳 Inscribir y pagar toda la cuadrilla ($600 — demo)") +
         '</button>' +
       '</div>';
   }
@@ -389,44 +432,22 @@
   function renderHorses(){
     const sub = state.sub.horses;
     const subNav = '<div class="subtabs">' +
-      '<button class="subtab ' + (sub === "registry" ? "active" : "") + '" data-sub="horses:registry" type="button">Registry</button>' +
-      '<button class="subtab ' + (sub === "leaderboard" ? "active" : "") + '" data-sub="horses:leaderboard" type="button">Leaderboard</button>' +
-      '<button class="subtab ' + (sub === "market" ? "active" : "") + '" data-sub="horses:market" type="button">Marketplace</button>' +
+      '<button class="subtab ' + (sub === "registry" ? "active" : "") + '" data-sub="horses:registry" type="button">Registro</button>' +
+      '<button class="subtab ' + (sub === "leaderboard" ? "active" : "") + '" data-sub="horses:leaderboard" type="button">Tabla</button>' +
+      '<button class="subtab ' + (sub === "market" ? "active" : "") + '" data-sub="horses:market" type="button">Mercado</button>' +
     '</div>';
 
     if (sub === "registry"){
       return subNav +
-        '<div class="small" style="margin-bottom:8px">Official judge-verified horse records build proof of value for trained charro mounts (SAMPLE DATA).</div>' +
-        D.horses.map(h =>
-          '<div class="card">' +
-            '<img class="horse-img" src="' + esc(h.photo) + '" alt="' + esc(h.name) + '" />' +
-            '<div class="sec-head">' +
-              '<div>' +
-                '<div class="gta" style="font-size:21px">' + esc(h.name) + '</div>' +
-                '<div class="small">' + esc(h.breed) + ' · ' + h.age + ' yrs · Owner: <b>' + esc(h.owner) + '</b></div>' +
-              '</div>' +
-              (h.forSale ? '<span class="tag ok">FOR SALE ' + esc(h.price) + '</span>' : '<span class="tag gold">NOT FOR SALE</span>') +
-            '</div>' +
-            '<div class="small" style="margin-bottom:8px"><b>Coat:</b> ' + esc(h.coat) + '</div>' +
-            '<div class="stat-grid four">' +
-              '<div class="stat-box"><b>' + h.wins + '</b><span>Wins</span></div>' +
-              '<div class="stat-box"><b>' + h.totalPts + '</b><span>Total Pts</span></div>' +
-              '<div class="stat-box"><b>' + h.avgCola + '</b><span>Avg/Cola</span></div>' +
-              '<div class="stat-box"><b>' + h.bestCola + '</b><span>Best</span></div>' +
-            '</div>' +
-            '<div style="display:flex;gap:8px">' +
-              '<button class="btn btn-sm" style="flex:1" data-open-horse="' + esc(h.id) + '" type="button">Full Track Record</button>' +
-              (h.forSale ? '<button class="btn btn-primary btn-sm" style="flex:1" data-inquire-horse="' + esc(h.id) + '" type="button">Contact Seller (Demo)</button>' : '') +
-            '</div>' +
-          '</div>'
-        ).join("");
+        '<div class="small" style="margin-bottom:8px">Los récords oficiales verificados por jueces dan prueba del valor de los caballos charros entrenados (datos de ejemplo).</div>' +
+        D.horses.map(h => horseBaseballCard(h)).join("");
     }
 
     if (sub === "leaderboard"){
       const ranked = D.horses.slice().sort((a, b) => b.totalPts - a.totalPts);
       return subNav +
         '<div class="card">' +
-          '<div class="sec-head"><h3 class="gta">🏆 Cross-Event Horse Leaderboard</h3><span class="tag gold">Verified Pts</span></div>' +
+          '<div class="sec-head"><h3 class="gta">🏆 Tabla de caballos entre eventos</h3><span class="tag gold">Pts verificados</span></div>' +
           ranked.map((h, i) =>
             '<button class="row-item" data-open-horse="' + esc(h.id) + '" type="button">' +
               '<div style="display:flex;align-items:center;gap:10px;min-width:0">' +
@@ -434,7 +455,7 @@
                 '<img class="avatar-sm" src="' + esc(h.photo) + '" alt="' + esc(h.name) + '" />' +
                 '<div style="min-width:0">' +
                   '<div style="font-weight:700">' + esc(h.name) + '</div>' +
-                  '<div class="small">' + esc(h.owner) + ' · ' + h.wins + ' wins · Avg ' + h.avgCola + ' · ' + esc(h.divisions.join("/")) + '</div>' +
+                  '<div class="small">' + esc(h.owner) + ' · ' + h.wins + ' triunfos · Prom. ' + h.avgCola + ' · ' + esc(h.divisions.join("/")) + '</div>' +
                 '</div>' +
               '</div>' +
               '<div class="gta" style="font-size:21px;color:var(--gold-soft)">' + h.totalPts + '<div class="small" style="font-family:Montserrat">PTS</div></div>' +
@@ -446,23 +467,11 @@
     const forSale = D.horses.filter(h => h.forSale);
     return subNav +
       '<div class="card card-hero">' +
-        '<div class="sec-head"><h3 class="gta">🐎 Verified Horse Marketplace</h3><span class="tag ok">' + forSale.length + ' Listings</span></div>' +
-        '<div class="small">Every listing locks the horse’s official judge-verified competition stats onto the card so buyers can trust real performance.</div>' +
+        '<div class="sec-head"><h3 class="gta">🐎 Mercado de caballos verificados</h3><span class="tag ok">' + forSale.length + ' anuncios</span></div>' +
+        '<div class="small">Cada anuncio fija en la carta las estadísticas oficiales del caballo verificadas por jueces, para que el comprador confíe en su rendimiento real.</div>' +
       '</div>' +
-      forSale.map(h =>
-        '<div class="card">' +
-          '<img class="horse-img" src="' + esc(h.photo) + '" alt="' + esc(h.name) + '" />' +
-          '<div class="sec-head">' +
-            '<div><div class="gta" style="font-size:21px">' + esc(h.name) + '</div><div class="small">' + esc(h.location) + ' · Est. ' + esc(h.estValue) + '</div></div>' +
-            '<div class="gta" style="font-size:24px;color:var(--ok)">' + esc(h.price) + '</div>' +
-          '</div>' +
-          '<div class="small" style="margin-bottom:8px">✅ <b>Verified Record:</b> ' + h.events + ' events · ' + h.wins + ' win(s) · Avg ' + h.avgCola + ' pts/cola · Best ' + h.bestCola + '</div>' +
-          '<div class="small" style="margin-bottom:10px">' + esc(h.training) + '</div>' +
-          '<div style="display:flex;gap:8px">' +
-            '<button class="btn btn-sm" style="flex:1" data-open-horse="' + esc(h.id) + '" type="button">Inspect Stats</button>' +
-            '<button class="btn btn-primary btn-sm" style="flex:1" data-inquire-horse="' + esc(h.id) + '" type="button">Contact Seller / Video</button>' +
-          '</div>' +
-        '</div>'
+      forSale.map(h => horseBaseballCard(h) +
+        '<div class="small" style="margin:-6px 2px 14px">' + esc(h.training) + ' · Valor est. ' + esc(h.estValue) + '</div>'
       ).join("");
   }
 
@@ -481,9 +490,9 @@
   function renderOfficial(){
     const sub = state.sub.official;
     const subNav = '<div class="subtabs">' +
-      '<button class="subtab ' + (sub === "judge" ? "active" : "") + '" data-sub="official:judge" type="button">Judge Pad</button>' +
-      '<button class="subtab ' + (sub === "divisions" ? "active" : "") + '" data-sub="official:divisions" type="button">Divisions</button>' +
-      '<button class="subtab ' + (sub === "rules" ? "active" : "") + '" data-sub="official:rules" type="button">Rules &amp; Conv.</button>' +
+      '<button class="subtab ' + (sub === "judge" ? "active" : "") + '" data-sub="official:judge" type="button">Jueces</button>' +
+      '<button class="subtab ' + (sub === "divisions" ? "active" : "") + '" data-sub="official:divisions" type="button">Categorías</button>' +
+      '<button class="subtab ' + (sub === "rules" ? "active" : "") + '" data-sub="official:rules" type="button">Reglamento</button>' +
     '</div>';
 
     if (sub === "judge"){
@@ -491,14 +500,14 @@
         return subNav +
           '<div class="card card-hero" style="text-align:center;padding:22px 16px">' +
             '<div style="font-size:38px">⚖️</div>' +
-            '<h2 class="gta" style="margin:8px 0 4px">Official Judge Scoring Pad</h2>' +
-            '<div class="muted" style="margin-bottom:14px">Replaces Excel at the 60m booth. Each judge enters their own score and the live leaderboard updates in under 1 second.</div>' +
+            '<h2 class="gta" style="margin:8px 0 4px">Tablero oficial de calificación de jueces</h2>' +
+            '<div class="muted" style="margin-bottom:14px">Reemplaza Excel en la caseta de 60 m. Cada juez captura su propio puntaje y la tabla en vivo se actualiza en menos de 1 segundo.</div>' +
             '<div style="max-width:260px;margin:0 auto 10px">' +
-              '<input class="in" id="judgePinIn" type="password" inputmode="numeric" placeholder="Enter Demo PIN: 1234" style="text-align:center;letter-spacing:.2em" />' +
+              '<input class="in" id="judgePinIn" type="password" inputmode="numeric" placeholder="PIN de demo: 1234" style="text-align:center;letter-spacing:.2em" />' +
             '</div>' +
             '<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">' +
-              '<button class="btn btn-primary" id="btnPinUnlock" type="button">Unlock with PIN</button>' +
-              '<button class="btn btn-ok" id="btnInstantUnlock" type="button">1-Tap Demo Judge Unlock</button>' +
+              '<button class="btn btn-primary" id="btnPinUnlock" type="button">Desbloquear con PIN</button>' +
+              '<button class="btn btn-ok" id="btnInstantUnlock" type="button">Desbloqueo de juez con 1 toque (demo)</button>' +
             '</div>' +
           '</div>';
       }
@@ -507,20 +516,20 @@
       return subNav +
         '<div class="card">' +
           '<div class="sec-head">' +
-            '<div><span class="tag ok">JUDGE UNLOCKED · FMCH TABLE</span><h3 class="gta" style="margin-top:4px">Live Booth Scoring Pad</h3></div>' +
-            '<button class="btn btn-sm ' + (state.offlineMode ? "btn-bad" : "") + '" id="btnToggleOffline" type="button">' + (state.offlineMode ? "📡 Offline ON" : "📶 Online") + '</button>' +
+            '<div><span class="tag ok">JUEZ DESBLOQUEADO · TABLA FMCH</span><h3 class="gta" style="margin-top:4px">Tablero de calificación en vivo</h3></div>' +
+            '<button class="btn btn-sm ' + (state.offlineMode ? "btn-bad" : "") + '" id="btnToggleOffline" type="button">' + (state.offlineMode ? "📡 Sin conexión" : "📶 En línea") + '</button>' +
           '</div>' +
           (state.offlineQueue.length ? (
             '<div class="demo-strip" style="margin-bottom:10px">' +
-              '<span>📦 <b>' + state.offlineQueue.length + ' score(s) queued offline</b> (saved safely on device)</span>' +
-              '<button id="btnSyncOffline" type="button">Sync Now</button>' +
+              '<span>📦 <b>' + state.offlineQueue.length + ' puntaje(s) guardado(s) sin conexión</b> (seguros en el dispositivo)</span>' +
+              '<button id="btnSyncOffline" type="button">Sincronizar</button>' +
             '</div>'
           ) : '') +
           '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">' +
             '<select class="in" id="judgeRoleSel">' +
-              '<option value="j1" ' + (state.judgeRole === "j1" ? "selected" : "") + '>Juez 1 (Main)</option>' +
+              '<option value="j1" ' + (state.judgeRole === "j1" ? "selected" : "") + '>Juez 1</option>' +
               '<option value="j2" ' + (state.judgeRole === "j2" ? "selected" : "") + '>Juez 2 (Lienzo)</option>' +
-              '<option value="j3" ' + (state.judgeRole === "j3" ? "selected" : "") + '>Juez 3 (60m Line)</option>' +
+              '<option value="j3" ' + (state.judgeRole === "j3" ? "selected" : "") + '>Juez 3 (línea de 60 m)</option>' +
             '</select>' +
             '<select class="in" id="judgeColaSel">' +
               '<option value="1" ' + (state.judgeColaNum === 1 ? "selected" : "") + '>1ª Cola</option>' +
@@ -529,24 +538,24 @@
             '</select>' +
           '</div>' +
           '<select class="in" id="judgeRiderSel" style="margin-bottom:10px">' +
-            D.competitors.map(r => '<option value="' + esc(r.id) + '" ' + (state.judgeRiderId === r.id ? "selected" : "") + '>' + esc(r.name) + ' (' + esc(r.division) + ' — Live: ' + riderTotal(r) + ' pts)</option>').join("") +
+            D.competitors.map(r => '<option value="' + esc(r.id) + '" ' + (state.judgeRiderId === r.id ? "selected" : "") + '>' + esc(r.name) + ' (' + esc(r.division) + ' — En vivo: ' + riderTotal(r) + ' pts)</option>').join("") +
           '</select>' +
 
-          '<div class="gta small" style="color:var(--gold-soft)">1. Base Fall (FMCH Calificación)</div>' +
+          '<div class="gta small" style="color:var(--gold-soft)">1. Caída base (calificación FMCH)</div>' +
           '<div class="pad-grid">' +
             D.scoring.baseFalls.map(f =>
               '<button class="pad-btn ' + (state.judgeFallId === f.id ? "sel" : "") + '" data-jfall="' + esc(f.id) + '" type="button"><b>+' + f.pts + '</b><span>' + esc(f.label) + '</span></button>'
             ).join("") +
           '</div>' +
 
-          '<div class="gta small" style="color:var(--gold-soft);margin-top:8px">2. Distance Bonus (60m Strip)</div>' +
+          '<div class="gta small" style="color:var(--gold-soft);margin-top:8px">2. Adicional por distancia (60 m)</div>' +
           '<div class="pad-grid four">' +
             D.scoring.distances.map(d =>
-              '<button class="pad-btn ' + (state.judgeDistId === d.id ? (d.dq ? "sel-bad" : "sel") : "") + '" data-jdist="' + esc(d.id) + '" type="button"><b>' + (d.dq ? "DQ" : "+" + d.pts) + '</b><span>' + esc(d.label) + '</span></button>'
+              '<button class="pad-btn ' + (state.judgeDistId === d.id ? (d.dq ? "sel-bad" : "sel") : "") + '" data-jdist="' + esc(d.id) + '" type="button"><b>' + (d.dq ? "DESC." : "+" + d.pts) + '</b><span>' + esc(d.label) + '</span></button>'
             ).join("") +
           '</div>' +
 
-          '<div class="gta small" style="color:var(--gold-soft);margin-top:8px">3. Infractions / Castigos (Tap to Toggle)</div>' +
+          '<div class="gta small" style="color:var(--gold-soft);margin-top:8px">3. Infracciones / castigos (toca para marcar)</div>' +
           '<div class="pad-grid">' +
             D.scoring.fouls.map(f =>
               '<button class="pad-btn ' + (state.judgeFoulIds.includes(f.id) ? "sel-bad" : "") + '" data-jfoul="' + esc(f.id) + '" type="button"><b>' + f.pts + '</b><span>' + esc(f.label) + '</span></button>'
@@ -554,11 +563,11 @@
           '</div>' +
 
           '<div class="leader-box" style="margin-top:12px">' +
-            '<div><div class="small">CALCULATED COLA SCORE</div><div style="font-weight:700">' + esc(prev.fall.label) + ' · ' + esc(prev.dist.label) + (prev.foulPts ? ' · Fouls ' + prev.foulPts : '') + '</div></div>' +
+            '<div><div class="small">PUNTAJE CALCULADO DE LA COLADA</div><div style="font-weight:700">' + esc(prev.fall.label) + ' · ' + esc(prev.dist.label) + (prev.foulPts ? ' · Infracciones ' + prev.foulPts : '') + '</div></div>' +
             '<div class="gta" style="font-size:36px;color:' + (prev.dq ? "var(--bad)" : "var(--ok)") + '">' + prev.total + '</div>' +
           '</div>' +
           '<button class="btn btn-primary btn-block" id="btnSaveJudgeScore" type="button" style="margin-top:10px">' +
-            (state.offlineMode ? "📦 Save to Offline Queue" : "✅ Publish Live Score to Leaderboard") +
+            (state.offlineMode ? "📦 Guardar sin conexión" : "✅ Publicar puntaje en la tabla en vivo") +
           '</button>' +
         '</div>';
     }
@@ -566,16 +575,16 @@
     if (sub === "divisions"){
       return subNav +
         '<div class="card">' +
-          '<div class="sec-head"><h3 class="gta">⚡ Auto-Categorization Review Queue</h3><span class="tag gold">AA ↔ AAA</span></div>' +
-          '<div class="small" style="margin-bottom:10px">Automatically flags riders who cross 12-month win/point thresholds for promotion or veto. Organizer approvals update divisions live &amp; log to the audit trail.</div>' +
+          '<div class="sec-head"><h3 class="gta">⚡ Revisión de categorización automática</h3><span class="tag gold">AA ↔ AAA</span></div>' +
+          '<div class="small" style="margin-bottom:10px">Marca automáticamente a los coleadores que cruzan los límites de triunfos o puntos de 12 meses para ascenso o veto. Las aprobaciones del organizador actualizan las categorías en vivo y quedan en la bitácora.</div>' +
           D.divisionQueue.map(q =>
             '<div class="ig-post">' +
-              '<div class="ig-head"><b>' + esc(q.riderName) + '</b><span class="tag ' + (q.status === "APPROVED" ? "ok" : q.status === "OVERRIDDEN" ? "bad" : "o") + '">' + esc(q.fromDiv) + ' → ' + esc(q.toDiv) + ' · ' + esc(q.status) + '</span></div>' +
+              '<div class="ig-head"><b>' + esc(q.riderName) + '</b><span class="tag ' + (q.status === "APPROVED" ? "ok" : q.status === "OVERRIDDEN" ? "bad" : "o") + '">' + esc(q.fromDiv) + ' → ' + esc(q.toDiv) + ' · ' + esc({ PENDING: 'PENDIENTE', APPROVED: 'APROBADO', OVERRIDDEN: 'ANULADO' }[q.status] || q.status) + '</span></div>' +
               '<div class="small" style="margin-bottom:8px">' + esc(q.reason) + '</div>' +
               (q.status === "PENDING" ? (
                 '<div style="display:flex;gap:8px">' +
-                  '<button class="btn btn-ok btn-sm" style="flex:1" data-dq-action="approve:' + esc(q.id) + '" type="button">Approve Move</button>' +
-                  '<button class="btn btn-bad btn-sm" style="flex:1" data-dq-action="override:' + esc(q.id) + '" type="button">Override / Keep</button>' +
+                  '<button class="btn btn-ok btn-sm" style="flex:1" data-dq-action="approve:' + esc(q.id) + '" type="button">Aprobar cambio</button>' +
+                  '<button class="btn btn-bad btn-sm" style="flex:1" data-dq-action="override:' + esc(q.id) + '" type="button">Anular / mantener</button>' +
                 '</div>'
               ) : '') +
             '</div>'
@@ -583,40 +592,37 @@
         '</div>' +
 
         '<div class="card">' +
-          '<div class="sec-head"><h3 class="gta">🎂 Youth &amp; Age Bracket Calculator</h3><span class="tag">Every 2 Years</span></div>' +
+          '<div class="sec-head"><h3 class="gta">🎂 Calculadora de categorías juveniles y por edad</h3><span class="tag">Cada 2 años</span></div>' +
           '<div style="display:flex;gap:8px;align-items:center">' +
-            '<input class="in" id="youthAgeIn" type="number" min="7" max="80" placeholder="Enter rider age (e.g. 11, 14, 42)" />' +
-            '<button class="btn btn-primary" id="btnCalcAge" type="button" style="flex:0 0 auto">Check</button>' +
+            '<input class="in" id="youthAgeIn" type="number" min="7" max="80" placeholder="Edad del coleador (ej. 11, 14, 42)" />' +
+            '<button class="btn btn-primary" id="btnCalcAge" type="button" style="flex:0 0 auto">Calcular</button>' +
           '</div>' +
-          '<div id="youthAgeOut" class="small" style="margin-top:8px">Brackets: Juvenil 11 · Juvenil 12 · Juvenil 13–14 · Juvenil 15–16 · Juvenil 17–18 · Adult (AA/AAA/AAA+) · 40+ Veteranos.</div>' +
+          '<div id="youthAgeOut" class="small" style="margin-top:8px">Categorías: Juvenil 11 · Juvenil 12 · Juvenil 13–14 · Juvenil 15–16 · Juvenil 17–18 · Adultos (AA/AAA/AAA+) · 40+ Veteranos.</div>' +
         '</div>' +
 
         '<div class="card">' +
-          '<div class="sec-head"><h3 class="gta">📜 Organizer Audit Log</h3><span class="tag">' + D.auditLog.length + '</span></div>' +
+          '<div class="sec-head"><h3 class="gta">📜 Bitácora del organizador</h3><span class="tag">' + D.auditLog.length + '</span></div>' +
           D.auditLog.map(a => '<div class="small" style="padding:5px 0;border-bottom:1px solid rgba(52,64,106,.4)"><b>' + esc(a.time) + ':</b> ' + esc(a.text) + '</div>').join("") +
         '</div>';
     }
 
     const q = state.rulesQuery.trim().toLowerCase();
     const filteredRules = D.rules.filter(r => {
-      const hay = (r.cat + " " + r.esTitle + " " + r.esBody + " " + r.enTitle + " " + r.enBody).toLowerCase();
+      const hay = (r.cat + " " + r.esTitle + " " + r.esBody).toLowerCase();
       return !q || hay.includes(q);
     });
     return subNav +
       '<div class="card">' +
         '<div class="sec-head">' +
-          '<h3 class="gta">📖 Official FMCH Rules &amp; Convocatoria</h3>' +
-          '<div style="display:flex;gap:4px">' +
-            '<button class="pill ' + (state.rulesLang === "es" ? "active" : "") + '" data-rlang="es" type="button" style="min-height:32px;padding:4px 10px">ES</button>' +
-            '<button class="pill ' + (state.rulesLang === "en" ? "active" : "") + '" data-rlang="en" type="button" style="min-height:32px;padding:4px 10px">EN</button>' +
-          '</div>' +
+          '<h3 class="gta">📖 Reglamento oficial FMCH y convocatoria</h3>' +
+          '' +
         '</div>' +
-        '<input class="in" id="rulesSearchIn" type="search" placeholder="' + (state.rulesLang === "es" ? "Buscar: redonda, 30m, infracciones, juvenil…" : "Search: redonda, 30m, fouls, youth…") + '" value="' + esc(state.rulesQuery) + '" style="margin-bottom:10px" />' +
+        '<input class="in" id="rulesSearchIn" type="search" placeholder="Buscar: redonda, 30 m, infracciones, juvenil…" value="' + esc(state.rulesQuery) + '" style="margin-bottom:10px" />' +
         filteredRules.map(r =>
           '<div class="ig-post">' +
             '<div class="tag gold" style="margin-bottom:5px">' + esc(r.cat) + '</div>' +
-            '<div style="font-weight:700;font-size:14.5px">' + esc(state.rulesLang === "es" ? r.esTitle : r.enTitle) + '</div>' +
-            '<div class="small" style="margin-top:4px;color:#dfe5f5;line-height:1.5">' + esc(state.rulesLang === "es" ? r.esBody : r.enBody) + '</div>' +
+            '<div style="font-weight:700;font-size:14.5px">' + esc(r.esTitle) + '</div>' +
+            '<div class="small" style="margin-top:4px;color:#dfe5f5;line-height:1.5">' + esc(r.esBody) + '</div>' +
           '</div>'
         ).join("") +
       '</div>';
@@ -626,29 +632,29 @@
   function renderFan(){
     const sub = state.sub.fan;
     const subNav = '<div class="subtabs">' +
-      '<button class="subtab ' + (sub === "ticket" ? "active" : "") + '" data-sub="fan:ticket" type="button">Wallet QR</button>' +
-      '<button class="subtab ' + (sub === "events" ? "active" : "") + '" data-sub="fan:events" type="button">Events &amp; Picks</button>' +
-      '<button class="subtab ' + (sub === "replays" ? "active" : "") + '" data-sub="fan:replays" type="button">Replays</button>' +
-      '<button class="subtab ' + (sub === "rank" ? "active" : "") + '" data-sub="fan:rank" type="button">Rank HUD</button>' +
+      '<button class="subtab ' + (sub === "ticket" ? "active" : "") + '" data-sub="fan:ticket" type="button">Boleto QR</button>' +
+      '<button class="subtab ' + (sub === "events" ? "active" : "") + '" data-sub="fan:events" type="button">Eventos y pronósticos</button>' +
+      '<button class="subtab ' + (sub === "replays" ? "active" : "") + '" data-sub="fan:replays" type="button">Repeticiones</button>' +
+      '<button class="subtab ' + (sub === "rank" ? "active" : "") + '" data-sub="fan:rank" type="button">Rango</button>' +
     '</div>';
 
     if (sub === "ticket"){
       const t = state.ticket;
       let scanBox = "";
-      if (t.scans === 1) scanBox = '<div class="scan-result ok">✅ VALID — ACCESS GRANTED · Scanned at ' + esc(t.lastScanAt) + '</div>';
-      else if (t.scans >= 2) scanBox = '<div class="scan-result bad">⛔ ALREADY USED — DUPLICATE SCAN BLOCKED (First scan: ' + esc(t.lastScanAt) + ')</div>';
+      if (t.scans === 1) scanBox = '<div class="scan-result ok">✅ VÁLIDO — ACCESO PERMITIDO · Escaneado a las ' + esc(t.lastScanAt) + '</div>';
+      else if (t.scans >= 2) scanBox = '<div class="scan-result bad">⛔ YA USADO — ESCANEO DUPLICADO BLOQUEADO (primer escaneo: ' + esc(t.lastScanAt) + ')</div>';
 
       return subNav +
         '<div class="card">' +
-          '<div class="sec-head"><h3 class="gta">💳 Digital Entry &amp; Gate Ticket</h3><span class="tag gold">Simulated — No Real Charge</span></div>' +
+          '<div class="sec-head"><h3 class="gta">💳 Inscripción digital y boleto de entrada</h3><span class="tag gold">Simulado — sin cargo real</span></div>' +
           '<div style="display:grid;gap:8px;margin-bottom:10px">' +
-            '<input class="in" id="ticketNameIn" type="text" placeholder="Full Name" value="' + esc(t.holder) + '" />' +
+            '<input class="in" id="ticketNameIn" type="text" placeholder="Nombre completo" value="' + esc(t.holder) + '" />' +
             '<select class="in" id="ticketTypeSel">' +
-              '<option value="Competitor Entry · AAA ($250 — Simulated)" ' + (t.passType.includes("AAA") ? "selected" : "") + '>Competitor Entry · AAA ($250 — Simulated)</option>' +
-              '<option value="Competitor Entry · AA ($200 — Simulated)" ' + (t.passType.includes("AA (") ? "selected" : "") + '>Competitor Entry · AA ($200 — Simulated)</option>' +
-              '<option value="Spectator General Pass ($60 before 6pm — Simulated)" ' + (t.passType.includes("$60") ? "selected" : "") + '>Spectator General Pass ($60 before 6pm — Simulated)</option>' +
+              '<option value="Inscripción de coleador · AAA ($250 — simulado)" ' + (t.passType.includes("AAA") ? "selected" : "") + '>Inscripción de coleador · AAA ($250 — simulado)</option>' +
+              '<option value="Inscripción de coleador · AA ($200 — simulado)" ' + (t.passType.includes("AA (") ? "selected" : "") + '>Inscripción de coleador · AA ($200 — simulado)</option>' +
+              '<option value="Entrada general de espectador ($60 antes de 6 p.m. — simulado)" ' + (t.passType.includes("$60") ? "selected" : "") + '>Entrada general de espectador ($60 antes de 6 p.m. — simulado)</option>' +
             '</select>' +
-            '<button class="btn btn-primary btn-block" id="btnGenTicket" type="button">Complete Demo Checkout &amp; Issue Wallet Pass</button>' +
+            '<button class="btn btn-primary btn-block" id="btnGenTicket" type="button">Completar compra demo y emitir pase digital</button>' +
           '</div>' +
         '</div>' +
 
@@ -656,20 +662,20 @@
           '<div style="display:flex;justify-content:space-between;align-items:center">' +
             '<div style="display:flex;align-items:center;gap:8px">' +
               '<img src="assets/family-logo.png" alt="Logo" style="width:34px;height:34px;border-radius:50%;border:1px solid var(--gold)" />' +
-              '<div><div class="gta" style="font-size:15px">APPLE / GOOGLE WALLET PASS</div><div class="small">XV Aniversario · Lienzo Los Pinos</div></div>' +
+              '<div><div class="gta" style="font-size:15px">PASE APPLE / GOOGLE WALLET</div><div class="small">XV Aniversario · Lienzo Los Pinos</div></div>' +
             '</div>' +
-            '<span class="tag ok">QR READY</span>' +
+            '<span class="tag ok">QR LISTO</span>' +
           '</div>' +
           '<div class="qr-box">' + makeQrSvg(t.id + "-" + t.holder) + '</div>' +
           '<div style="text-align:center">' +
             '<div class="gta" style="font-size:20px">' + esc(t.holder) + '</div>' +
             '<div class="small" style="color:var(--gold-soft)">' + esc(t.passType) + '</div>' +
-            '<div class="small">Ticket ID: <b>' + esc(t.id) + '</b> · Nov 27–29, 2026 · Alvarado, TX</div>' +
+            '<div class="small">Folio: <b>' + esc(t.id) + '</b> · 27–29 nov 2026 · Alvarado, TX</div>' +
           '</div>' +
           scanBox +
           '<div style="display:flex;gap:8px;margin-top:12px">' +
-            '<button class="btn btn-ok" style="flex:1" id="btnGateScan" type="button">📷 Simulate Gate Scan</button>' +
-            '<button class="btn btn-sm" id="btnGateReset" type="button">Reset</button>' +
+            '<button class="btn btn-ok" style="flex:1" id="btnGateScan" type="button">📷 Simular escaneo en puerta</button>' +
+            '<button class="btn btn-sm" id="btnGateReset" type="button">Reiniciar</button>' +
           '</div>' +
         '</div>';
     }
@@ -677,21 +683,21 @@
     if (sub === "events"){
       return subNav +
         '<div class="card">' +
-          '<div class="sec-head"><h3 class="gta">📅 Coleadero Schedule (Charro Plus Parity)</h3><span class="tag">U.S. &amp; MX</span></div>' +
+          '<div class="sec-head"><h3 class="gta">📅 Calendario de coleaderos</h3><span class="tag">U.S. &amp; MX</span></div>' +
           D.scheduleEvents.map(ev =>
             '<div class="ig-post">' +
               '<div class="ig-head"><b>' + esc(ev.name) + '</b><span class="tag ' + (ev.registered ? "ok" : "o") + '">' + esc(ev.spots) + '</span></div>' +
-              '<div class="small">' + esc(ev.date) + ' · ' + esc(ev.venue) + ' · Fee: ' + esc(ev.fee) + '</div>' +
+              '<div class="small">' + esc(ev.date) + ' · ' + esc(ev.venue) + ' · Cuota: ' + esc(ev.fee) + '</div>' +
               '<button class="btn btn-sm ' + (ev.registered ? "btn-ok" : "btn-primary") + '" data-reg-ev="' + esc(ev.id) + '" style="margin-top:8px" type="button">' +
-                (ev.registered ? "✅ Registered (Demo)" : "1-Tap Register (Demo)") +
+                (ev.registered ? "✅ Inscrito (demo)" : "Inscribirme con 1 toque (demo)") +
               '</button>' +
             '</div>'
           ).join("") +
         '</div>' +
 
         '<div class="card">' +
-          '<div class="sec-head"><h3 class="gta">🎯 Free Spectator Pick-’Em / Pronósticos</h3><span class="tag gold">For Fun · No Wagering</span></div>' +
-          '<div class="small" style="margin-bottom:8px">Your Fan Points: <b style="color:var(--ok)">' + state.fanPoints + ' pts</b> (Rank #4 in Lienzo Fan Leaderboard)</div>' +
+          '<div class="sec-head"><h3 class="gta">🎯 Pronósticos gratis para la afición</h3><span class="tag gold">Por diversión · sin apuestas</span></div>' +
+          '<div class="small" style="margin-bottom:8px">Tus puntos de aficionado: <b style="color:var(--ok)">' + state.fanPoints + ' pts</b> (lugar #4 en la tabla de aficionados del lienzo)</div>' +
           D.pickem.map(p =>
             '<div class="ig-post">' +
               '<div style="font-weight:700;font-size:13.5px;margin-bottom:6px">' + esc(p.title) + '</div>' +
@@ -705,8 +711,8 @@
         '</div>' +
 
         '<div class="card">' +
-          '<div class="sec-head"><h3 class="gta">🌎 International Coleadores Ranking</h3><span class="tag">2026 Season</span></div>' +
-          '<table class="mini"><thead><tr><th>#</th><th>Rider</th><th>Div</th><th>Pts</th></tr></thead><tbody>' +
+          '<div class="sec-head"><h3 class="gta">🌎 Ranking internacional de coleadores</h3><span class="tag">Temporada 2026</span></div>' +
+          '<table class="mini"><thead><tr><th>#</th><th>Coleador</th><th>Cat.</th><th>Pts</th></tr></thead><tbody>' +
             D.intlRanking.map(r => '<tr><td><b>' + r.rank + '</b></td><td>' + r.flag + ' ' + esc(r.name) + '</td><td><span class="tag o">' + esc(r.div) + '</span></td><td><b>' + r.pts.toLocaleString() + '</b></td></tr>').join("") +
           '</tbody></table>' +
         '</div>';
@@ -714,10 +720,10 @@
 
     if (sub === "replays"){
       const rc = state.replayContext;
-      const angles = ["Cámara Lienzo (Wide)", "Close-Up Cajón", "Cámara 60m", "Arriero TV Feed"];
+      const angles = ["Cámara Lienzo (amplia)", "Primer plano del cajón", "Cámara 60 m", "Transmisión Arriero TV"];
       return subNav +
         '<div class="card card-hero">' +
-          '<div class="sec-head"><h3 class="gta">🎬 At-Event Multi-Angle Replay</h3><span class="tag gold">Simulated Player</span></div>' +
+          '<div class="sec-head"><h3 class="gta">🎬 Repetición multiángulo en el evento</h3><span class="tag gold">Reproductor simulado</span></div>' +
           '<div class="replay-stage">' +
             '<div style="display:flex;justify-content:space-between;align-items:center">' +
               '<span class="tag bad">● ' + esc(state.replayAngle) + '</span>' +
@@ -726,20 +732,20 @@
             '<div style="text-align:center;padding:18px 0">' +
               '<div class="gta" style="font-size:24px;color:var(--gold-soft)">' + esc(rc.riderName) + ' · Cola ' + rc.colaNum + '</div>' +
               '<div style="font-weight:700">' + esc(rc.fall) + ' (' + esc(rc.dist) + ') · Total ' + rc.total + ' PTS</div>' +
-              '<div class="small">Mount: ' + esc(rc.horse) + ' · Synced Judge Timestamp 00:18</div>' +
+              '<div class="small">Caballo: ' + esc(rc.horse) + ' · Marca de juez sincronizada 00:18</div>' +
             '</div>' +
             '<div>' +
               '<div class="replay-prog"><i id="replayBar" style="width:' + state.replayPct + '%"></i></div>' +
               '<div style="display:flex;justify-content:space-between;align-items:center">' +
-                '<button class="btn btn-primary btn-sm" id="btnReplayToggle" type="button">' + (state.replayPlaying ? "⏸ Pause" : "▶ Play Clip") + '</button>' +
-                '<span class="small">In-lienzo Wi-Fi instant close-up replay</span>' +
+                '<button class="btn btn-primary btn-sm" id="btnReplayToggle" type="button">' + (state.replayPlaying ? "⏸ Pausa" : "▶ Reproducir") + '</button>' +
+                '<span class="small">Repetición instantánea por Wi-Fi del lienzo</span>' +
               '</div>' +
             '</div>' +
           '</div>' +
           '<div class="scroll-row" style="margin-top:10px">' +
             angles.map(a => '<button class="pill ' + (state.replayAngle === a ? "active" : "") + '" data-angle="' + esc(a) + '" type="button">' + esc(a) + '</button>').join("") +
           '</div>' +
-          '<div class="small" style="margin-top:8px">Tap any scored cola inside a competitor’s profile to jump straight to its synced replay!</div>' +
+          '<div class="small" style="margin-top:8px">¡Toca cualquier colada calificada en el perfil de un coleador para ir directo a su repetición sincronizada!</div>' +
         '</div>';
     }
 
@@ -751,17 +757,17 @@
 
     return subNav +
       '<div class="card card-hero">' +
-        '<div class="sec-head"><div><span class="tag gold">ARPERO GTA HUD</span><h2 class="gta" style="margin-top:4px">Rank: ' + esc(curRank.name) + '</h2></div><div class="gta" style="font-size:28px;color:var(--gold-soft)">' + state.respect.toLocaleString() + '<div class="small" style="font-family:Montserrat;text-align:right">RESPECT</div></div></div>' +
+        '<div class="sec-head"><div><span class="tag gold">TABLERO DE JUEGO ARPERO</span><h2 class="gta" style="margin-top:4px">Rango: ' + esc(curRank.name) + '</h2></div><div class="gta" style="font-size:28px;color:var(--gold-soft)">' + state.respect.toLocaleString() + '<div class="small" style="font-family:Montserrat;text-align:right">RESPETO</div></div></div>' +
         '<div class="gbar"><i style="width:' + pct + '%"></i></div>' +
-        '<div class="small">' + (nextRank ? (nextRank.min - state.respect) + ' respect to reach <b>' + esc(nextRank.name) + '</b>' : 'Max Rank Reached · Leyenda del Lienzo!') + '</div>' +
+        '<div class="small">' + (nextRank ? (nextRank.min - state.respect) + ' de respeto para llegar a <b>' + esc(nextRank.name) + '</b>' : '¡Rango máximo alcanzado · Leyenda del Lienzo!') + '</div>' +
         '<div class="scroll-row" style="margin-top:10px">' +
           D.ranks.map(rk => '<span class="tag ' + (state.respect >= rk.min ? "ok" : "") + '">' + esc(rk.name) + '</span>').join("") +
         '</div>' +
-        '<button class="btn btn-primary btn-block" id="btnTriggerMission" type="button" style="margin-top:12px">🏆 Trigger “Mission Passed!” Demo</button>' +
+        '<button class="btn btn-primary btn-block" id="btnTriggerMission" type="button" style="margin-top:12px">🏆 Probar “¡Misión cumplida!” (demo)</button>' +
       '</div>' +
 
       '<div class="card">' +
-        '<div class="sec-head"><h3 class="gta">🎯 Active Season Missions</h3><span class="tag ok">3 / 4 Done</span></div>' +
+        '<div class="sec-head"><h3 class="gta">🎯 Misiones activas de la temporada</h3><span class="tag ok">3 / 4 cumplidas</span></div>' +
         D.missions.map(m =>
           '<div class="ig-post" style="display:flex;justify-content:space-between;align-items:center;gap:10px">' +
             '<div><div style="font-weight:700">' + (m.done ? "✅ " : "⏳ ") + esc(m.title) + '</div><div class="small">' + esc(m.desc) + '</div></div>' +
@@ -777,47 +783,39 @@
     if (!r) return;
     const horses = D.horses.filter(h => r.horseIds.includes(h.id));
     const html = '' +
-      '<div style="display:flex;gap:12px;align-items:center;margin-bottom:12px">' +
-        avatarHtml(r, "avatar-lg") +
-        '<div>' +
-          '<span class="tag gold">DEMO / SAMPLE STATS</span> ' +
-          '<span class="tag o">' + esc(r.division) + '</span>' +
-          '<div class="small" style="margin-top:5px">Age ' + r.age + ' · ' + esc(r.city) + '</div>' +
-          '<div class="small">Lienzo: ' + esc(r.homeLienzo) + '</div>' +
-          '<div class="small">History: ' + esc(r.divisionHistory.join(" → ")) + '</div>' +
-        '</div>' +
-      '</div>' +
+      riderBaseballCard(r, { modal: true }) +
+      '<div class="small" style="margin:8px 0 4px">Historial: ' + esc(r.divisionHistory.join(" → ")) + ' · ' + esc(r.city) + '</div>' +
       '<div class="stat-grid four">' +
-        '<div class="stat-box"><b>' + r.wins + '</b><span>Wins</span></div>' +
-        '<div class="stat-box"><b>' + r.lifetimePoints.toLocaleString() + '</b><span>Lifetime</span></div>' +
-        '<div class="stat-box"><b>' + r.eventsEntered + '</b><span>Events</span></div>' +
-        '<div class="stat-box"><b>' + riderTotal(r) + '</b><span>Live Pts</span></div>' +
+        '<div class="stat-box"><b>' + r.wins + '</b><span>Triunfos</span></div>' +
+        '<div class="stat-box"><b>' + r.lifetimePoints.toLocaleString() + '</b><span>Histórico</span></div>' +
+        '<div class="stat-box"><b>' + r.eventsEntered + '</b><span>Eventos</span></div>' +
+        '<div class="stat-box"><b>' + riderTotal(r) + '</b><span>Pts en vivo</span></div>' +
       '</div>' +
 
-      '<h4 class="gta" style="margin:14px 0 6px;color:var(--gold-soft)">Approved Per-Judge Scorecard (Tap for Replay)</h4>' +
+      '<h4 class="gta" style="margin:14px 0 6px;color:var(--gold-soft)">Hoja aprobada por juez (toca para ver la repetición)</h4>' +
       r.colas.map(c =>
         '<button class="row-item" data-play-replay="' + esc(r.id) + ':' + c.num + '" type="button">' +
           '<div>' +
             '<div style="font-weight:700">Cola ' + c.num + ': ' + esc(c.fall) + ' (' + esc(c.dist) + ')</div>' +
             '<div class="small">J1: <b>' + c.j1 + '</b> · J2: <b>' + c.j2 + '</b> · J3: <b>' + c.j3 + '</b> · 🐎 ' + esc(c.horse) + '</div>' +
           '</div>' +
-          '<div style="text-align:right"><div class="gta" style="font-size:20px;color:var(--ok)">' + c.total + '</div><div class="small">▶ Replay</div></div>' +
+          '<div style="text-align:right"><div class="gta" style="font-size:20px;color:var(--ok)">' + c.total + '</div><div class="small">▶ Repetición</div></div>' +
         '</button>'
       ).join("") +
 
-      '<h4 class="gta" style="margin:14px 0 6px;color:var(--gold-soft)">🐎 Linked Horses (Verified Track Record)</h4>' +
+      '<h4 class="gta" style="margin:14px 0 6px;color:var(--gold-soft)">🐎 Caballos vinculados (récord verificado)</h4>' +
       horses.map(h =>
         '<button class="row-item" data-open-horse="' + esc(h.id) + '" type="button">' +
           '<div style="display:flex;align-items:center;gap:10px">' +
             '<img class="avatar-sm" src="' + esc(h.photo) + '" alt="' + esc(h.name) + '" />' +
-            '<div><div style="font-weight:700">' + esc(h.name) + '</div><div class="small">' + h.wins + ' wins · ' + h.totalPts + ' pts · Avg ' + h.avgCola + '</div></div>' +
+            '<div><div style="font-weight:700">' + esc(h.name) + '</div><div class="small">' + h.wins + ' triunfos · ' + h.totalPts + ' pts · Prom. ' + h.avgCola + '</div></div>' +
           '</div>' +
-          '<span class="tag ' + (h.forSale ? "ok" : "gold") + '">' + (h.forSale ? esc(h.price) : "View") + '</span>' +
+          '<span class="tag ' + (h.forSale ? "ok" : "gold") + '">' + (h.forSale ? esc(h.price) : "Ver") + '</span>' +
         '</button>'
       ).join("") +
 
-      '<h4 class="gta" style="margin:14px 0 6px;color:var(--gold-soft)">Season-by-Season Tracking (MLB / NFL Style)</h4>' +
-      '<table class="mini"><thead><tr><th>Year</th><th>Div</th><th>Events</th><th>Wins</th><th>Avg</th><th>Pts</th></tr></thead><tbody>' +
+      '<h4 class="gta" style="margin:14px 0 6px;color:var(--gold-soft)">Seguimiento por temporada</h4>' +
+      '<table class="mini"><thead><tr><th>Año</th><th>Cat.</th><th>Eventos</th><th>Triunfos</th><th>Prom.</th><th>Pts</th></tr></thead><tbody>' +
         r.seasons.map(s => '<tr><td><b>' + s.year + '</b></td><td>' + esc(s.div) + '</td><td>' + s.events + '</td><td>' + s.wins + '</td><td>' + s.avgCola + '</td><td><b>' + s.totalPts + '</b></td></tr>').join("") +
       '</tbody></table>';
 
@@ -828,21 +826,21 @@
     const h = D.horses.find(x => x.id === horseId);
     if (!h) return;
     const html = '' +
-      '<img class="horse-img" src="' + esc(h.photo) + '" alt="' + esc(h.name) + '" />' +
-      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">' +
-        '<span class="tag ok">✅ JUDGE-VERIFIED RECORD</span>' +
-        (h.forSale ? '<span class="tag o">FOR SALE · ' + esc(h.price) + '</span>' : '<span class="tag gold">EST. ' + esc(h.estValue) + '</span>') +
+      horseBaseballCard(h, { actions: false }) +
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin:10px 0 8px">' +
+        '<span class="tag ok">✅ RÉCORD VERIFICADO POR JUECES</span>' +
+        (h.forSale ? '<span class="tag o">EN VENTA · ' + esc(h.price) + '</span>' : '<span class="tag gold">VALOR EST. ' + esc(h.estValue) + '</span>') +
       '</div>' +
-      '<div class="small" style="margin-bottom:6px"><b>Breed:</b> ' + esc(h.breed) + ' · <b>Age:</b> ' + h.age + ' yrs · <b>Owner:</b> ' + esc(h.owner) + '</div>' +
-      '<div class="small" style="margin-bottom:8px"><b>Coat:</b> ' + esc(h.coat) + '</div>' +
+      '<div class="small" style="margin-bottom:6px"><b>Raza:</b> ' + esc(h.breed) + ' · <b>Edad:</b> ' + h.age + ' años · <b>Propietario:</b> ' + esc(h.owner) + '</div>' +
+      '<div class="small" style="margin-bottom:8px"><b>Pelaje:</b> ' + esc(h.coat) + '</div>' +
       '<div class="stat-grid four">' +
-        '<div class="stat-box"><b>' + h.events + '</b><span>Events</span></div>' +
-        '<div class="stat-box"><b>' + h.wins + '</b><span>Wins</span></div>' +
-        '<div class="stat-box"><b>' + h.podiums + '</b><span>Podiums</span></div>' +
-        '<div class="stat-box"><b>' + h.avgCola + '</b><span>Avg/Cola</span></div>' +
+        '<div class="stat-box"><b>' + h.events + '</b><span>Eventos</span></div>' +
+        '<div class="stat-box"><b>' + h.wins + '</b><span>Triunfos</span></div>' +
+        '<div class="stat-box"><b>' + h.podiums + '</b><span>Podios</span></div>' +
+        '<div class="stat-box"><b>' + h.avgCola + '</b><span>Prom./colada</span></div>' +
       '</div>' +
-      '<div class="ig-post"><div class="small" style="color:#fff"><b>Training &amp; Notes:</b> ' + esc(h.training) + '</div><div class="small" style="margin-top:4px">Verified: ' + h.totalPts + ' pts across ' + h.colas + ' official colas · Best Cola: ' + h.bestCola + ' · Divisions: ' + esc(h.divisions.join(", ")) + '</div></div>' +
-      (h.forSale ? '<button class="btn btn-primary btn-block" data-inquire-horse="' + esc(h.id) + '" type="button">Contact Seller / Request Video (Demo)</button>' : '');
+      '<div class="ig-post"><div class="small" style="color:#fff"><b>Entrenamiento y notas:</b> ' + esc(h.training) + '</div><div class="small" style="margin-top:4px">Verificado: ' + h.totalPts + ' pts en ' + h.colas + ' coladas oficiales · Mejor colada: ' + h.bestCola + ' · Categorías: ' + esc(h.divisions.join(", ")) + '</div></div>' +
+      (h.forSale ? '<button class="btn btn-primary btn-block" data-inquire-horse="' + esc(h.id) + '" type="button">Contactar vendedor / pedir video (demo)</button>' : '');
     openModal("🐎 " + h.name, html);
   }
 
@@ -850,15 +848,15 @@
     const h = D.horses.find(x => x.id === horseId);
     if (!h) return;
     const html = '' +
-      '<div class="tag gold" style="margin-bottom:8px">SIMULATED MARKETPLACE INQUIRY</div>' +
-      '<div class="small" style="margin-bottom:10px">Inquire about <b>' + esc(h.name) + '</b> (' + esc(h.price) + ') — Owner: ' + esc(h.owner) + '. No real message is sent in this demo.</div>' +
+      '<div class="tag gold" style="margin-bottom:8px">CONSULTA SIMULADA DEL MERCADO</div>' +
+      '<div class="small" style="margin-bottom:10px">Pregunta por <b>' + esc(h.name) + '</b> (' + esc(h.price) + ') — Propietario: ' + esc(h.owner) + '. No se envía ningún mensaje real en este demo.</div>' +
       '<div style="display:grid;gap:8px">' +
-        '<input class="in" id="inqName" type="text" placeholder="Your Name" value="Interesado Demo" />' +
-        '<input class="in" id="inqPhone" type="tel" placeholder="Phone / WhatsApp" value="(555) 019-2834" />' +
+        '<input class="in" id="inqName" type="text" placeholder="Tu nombre" value="Interesado (demo)" />' +
+        '<input class="in" id="inqPhone" type="tel" placeholder="Teléfono / WhatsApp" value="(555) 019-2834" />' +
         '<textarea class="in" id="inqMsg" rows="3">Hola, vi el récord verificado de ' + esc(h.name) + ' en Campeón de Campeones. ¿Me puedes mandar video de sus últimas colas?</textarea>' +
-        '<button class="btn btn-primary btn-block" id="btnSendInq" type="button">Send Demo Inquiry</button>' +
+        '<button class="btn btn-primary btn-block" id="btnSendInq" type="button">Enviar consulta (demo)</button>' +
       '</div>';
-    openModal("Contact Seller · " + h.name, html);
+    openModal("Contactar vendedor · " + h.name, html);
   }
 
   function openNotificationsModal(){
@@ -866,42 +864,42 @@
     updateNotifBadge();
     const html = '' +
       '<div class="ig-post">' +
-        '<div style="font-weight:700;margin-bottom:6px">Alert Preferences (Arpero Family Style)</div>' +
-        '<label style="display:flex;justify-content:space-between;align-items:center;padding:5px 0"><span>📲 Push Up-Next Alerts</span><input type="checkbox" id="chkPush" ' + (state.notifPush ? "checked" : "") + ' /></label>' +
-        '<label style="display:flex;justify-content:space-between;align-items:center;padding:5px 0"><span>💬 SMS Turn Backup</span><input type="checkbox" id="chkSms" ' + (state.notifSms ? "checked" : "") + ' /></label>' +
-        '<label style="display:flex;justify-content:space-between;align-items:center;padding:5px 0"><span>📢 @promociones_arpero News</span><input type="checkbox" id="chkEv" ' + (state.notifEvents ? "checked" : "") + ' /></label>' +
+        '<div style="font-weight:700;margin-bottom:6px">Preferencias de avisos</div>' +
+        '<label style="display:flex;justify-content:space-between;align-items:center;padding:5px 0"><span>📲 Avisos de turno (notificaciones)</span><input type="checkbox" id="chkPush" ' + (state.notifPush ? "checked" : "") + ' /></label>' +
+        '<label style="display:flex;justify-content:space-between;align-items:center;padding:5px 0"><span>💬 Respaldo de turno por SMS</span><input type="checkbox" id="chkSms" ' + (state.notifSms ? "checked" : "") + ' /></label>' +
+        '<label style="display:flex;justify-content:space-between;align-items:center;padding:5px 0"><span>📢 Noticias de @promociones_arpero</span><input type="checkbox" id="chkEv" ' + (state.notifEvents ? "checked" : "") + ' /></label>' +
       '</div>' +
-      '<button class="btn btn-primary btn-block btn-sm" id="btnModalTestNotif" type="button" style="margin-bottom:10px">🔔 Send Test Up-Next Notification</button>' +
+      '<button class="btn btn-primary btn-block btn-sm" id="btnModalTestNotif" type="button" style="margin-bottom:10px">🔔 Enviar aviso de turno de prueba</button>' +
       D.notifications.map(n =>
         '<div class="ig-post">' +
           '<div class="ig-head"><span>' + n.icon + ' <b>' + esc(n.title) + '</b></span><span class="small">' + esc(n.time) + '</span></div>' +
           '<div class="small" style="color:#dfe5f5">' + esc(n.body) + '</div>' +
         '</div>'
       ).join("");
-    openModal("🔔 Notifications & Alerts", html);
+    openModal("🔔 Notificaciones y avisos", html);
   }
 
   function openVisionModal(){
     const html = '' +
       '<div class="ig-post">' +
-        '<div class="tag ok" style="margin-bottom:6px">MULTI-TENANT SAAS ARCHITECTURE</div>' +
-        '<div style="font-weight:700">One App for Every Lienzo Across U.S. &amp; Mexico</div>' +
-        '<div class="small" style="color:#dfe5f5;margin-top:4px">Built multi-tenant from day one: one shared codebase and App Store listing, while every organizer/lienzo gets an isolated workspace (Supabase Row-Level Security), custom branding, and direct bank payouts via <b>Stripe Connect</b>.</div>' +
+        '<div class="tag ok" style="margin-bottom:6px">ARQUITECTURA MULTIORGANIZADOR (SAAS)</div>' +
+        '<div style="font-weight:700">Una sola app para todos los lienzos de EE. UU. y México</div>' +
+        '<div class="small" style="color:#dfe5f5;margin-top:4px">Diseñada desde el primer día para varios organizadores: un solo código y una sola publicación en las tiendas de apps, mientras cada organizador o lienzo tiene su espacio aislado (seguridad por filas de Supabase), su propia imagen y depósitos directos a su banco mediante <b>Stripe Connect</b>.</div>' +
       '</div>' +
       '<div class="ig-post">' +
-        '<div class="tag gold" style="margin-bottom:6px">FUTURE PHASE · DESCRIBED ONLY</div>' +
-        '<div style="font-weight:700">UFC-Style Pay-Per-View (PPV) &amp; Pro League Engine</div>' +
-        '<div class="small" style="color:#dfe5f5;margin-top:4px">High-volume weekend scoring engine modeled on MLB/NFL apps, live at-event multi-angle replays, and a future paid PPV livestreaming phase for national &amp; international fans.</div>' +
+        '<div class="tag gold" style="margin-bottom:6px">FASE FUTURA · SOLO DESCRITA</div>' +
+        '<div style="font-weight:700">Pago por evento estilo UFC y motor de liga profesional</div>' +
+        '<div class="small" style="color:#dfe5f5;margin-top:4px">Motor de calificación para grandes volúmenes cada fin de semana inspirado en las apps de MLB/NFL, repeticiones multiángulo en vivo en el evento y una fase futura de transmisiones de pago por evento para aficionados nacionales e internacionales.</div>' +
       '</div>' +
       '<div class="ig-post">' +
-        '<div class="tag o" style="margin-bottom:6px">TRANSPARENCY · SIMULATED VS. REAL</div>' +
+        '<div class="tag o" style="margin-bottom:6px">TRANSPARENCIA · SIMULADO VS. REAL</div>' +
         '<div class="small" style="color:#dfe5f5;line-height:1.5">' +
-          '<b>✅ Real &amp; Working Here:</b> Interactive Judge Pad (live leaderboard recalculation), Auto-Categorization &amp; Audit Log, Youth Bracket Calculator, QR Gate Double-Scan Blocker, Rider Mode + Voice Commands, Head-to-Head, Pick-’Em, Bilingual FMCH Rules.<br/>' +
-          '<b>🧪 Simulated for Demo:</b> Competitor &amp; horse stats (sample data), Stripe payments (no real charge), Instagram @promociones_arpero feed, multi-angle video clips, and cloud sync (runs locally in browser until connected to Supabase + Stripe).' +
+          '<b>✅ Real y funcionando aquí:</b> tablero interactivo de jueces (recalcula la tabla en vivo), categorización automática y bitácora, calculadora de categorías juveniles, bloqueo de doble escaneo del QR en puerta, Modo Jinete + comandos de voz, cara a cara, pronósticos y reglamento FMCH.<br/>' +
+          '<b>🧪 Simulado para el demo:</b> estadísticas de coleadores y caballos (datos de ejemplo), pagos con Stripe (sin cargo real), avisos de Instagram de @promociones_arpero, videos multiángulo y sincronización en la nube (funciona localmente en el navegador hasta conectarse a Supabase + Stripe).' +
         '</div>' +
       '</div>' +
-      '<button class="btn btn-primary btn-block" id="btnReplaySplash" type="button">🎬 Replay Family Logo Splash Screen</button>';
-    openModal("Campeón de Campeones · Vision", html);
+      '<button class="btn btn-primary btn-block" id="btnReplaySplash" type="button">🎬 Repetir pantalla de inicio con el logo familiar</button>';
+    openModal("CDC · Visión", html);
   }
 
   /* ===== VOICE COMMANDS (RIDER MODE) ===== */
@@ -910,7 +908,7 @@
     const out = $("#voiceReply");
     out.hidden = false;
     if (txt.includes("cuando") || txt.includes("sigo") || txt.includes("turn")){
-      out.textContent = "🤠 Alejandro Arpero: Estás ON DECK (2º turno) en Categoría AAA con El Relámpago. Prepárate en el partidero.";
+      out.textContent = "🤠 Alejandro Arpero: Estás en el siguiente turno (2.º) en Categoría AAA con El Relámpago. Prepárate en el partidero.";
     } else if (txt.includes("alejandro") || txt.includes("puntaje") || txt.includes("score")){
       const a = D.competitors.find(r => r.id === "alejandro-arpero");
       out.textContent = "📊 Alejandro Arpero lleva " + riderTotal(a) + " pts en AAA (" + a.colas.map(c => "C" + c.num + ":" + c.total).join(", ") + ").";
@@ -974,7 +972,7 @@
     if (t.dataset.inquireHorse){ openInquireModal(t.dataset.inquireHorse); return; }
 
     if (t.id === "btnTestAlert" || t.id === "btnModalTestNotif"){
-      addNotification("🤠", "Up-Next Alert · Lienzo Los Pinos", "Alejandro Arpero: ¡Eres el SIGUIENTE en el partidero (AAA · El Relámpago)!");
+      addNotification("🤠", "Aviso de turno · Lienzo Los Pinos", "Alejandro Arpero: ¡Eres el SIGUIENTE en el partidero (AAA · El Relámpago)!");
       return;
     }
     if (t.id === "btnReplaySplash"){ closeModal(); runSplash(); return; }
@@ -989,7 +987,7 @@
           rec.onresult = (ev) => handleVoiceCommand(ev.results[0][0].transcript);
           rec.onerror = () => handleVoiceCommand("cuando sigo");
           rec.start();
-          showToast("🎙️ Listening…", "Speak now (e.g. “¿Cuándo sigo?”)", "🎙️");
+          showToast("🎙️ Escuchando…", "Habla ahora (ej. “¿Cuándo sigo?”)", "🎙️");
           return;
         } catch(_) {}
       }
@@ -999,7 +997,7 @@
 
     if (t.id === "btnRegisterCrew"){
       state.crewRegistered = true;
-      addNotification("🎟️", "Cuadrilla Familia Arpero Registered", "Simulated crew checkout complete ($600). 3 Wallet passes generated.");
+      addNotification("🎟️", "Cuadrilla Familia Arpero inscrita", "Compra simulada de la cuadrilla completada ($600). Se generaron 3 pases digitales.");
       render();
       return;
     }
@@ -1008,7 +1006,7 @@
     if (t.id === "btnPinUnlock"){
       const val = ($("#judgePinIn")?.value || "").trim();
       if (val === "1234"){ state.judgeUnlocked = true; render(); }
-      else showToast("Invalid PIN", "Use Demo PIN 1234 or tap 1-Tap Demo Judge Unlock.", "🔒");
+      else showToast("PIN incorrecto", "Usa el PIN de demo 1234 o toca el desbloqueo de juez con 1 toque.", "🔒");
       return;
     }
     if (t.id === "btnToggleOffline"){ state.offlineMode = !state.offlineMode; render(); return; }
@@ -1033,7 +1031,7 @@
       };
       if (state.offlineMode){
         state.offlineQueue.push(payload);
-        showToast("📦 Saved Offline", "Score queued safely on device. Tap Sync Now when Wi-Fi returns.", "📡");
+        showToast("📦 Guardado sin conexión", "El puntaje quedó guardado en el dispositivo. Toca Sincronizar cuando vuelva el Wi-Fi.", "📡");
         render();
         return;
       }
@@ -1045,7 +1043,7 @@
       const count = state.offlineQueue.length;
       while (state.offlineQueue.length) applyJudgeScore(state.offlineQueue.shift());
       state.offlineMode = false;
-      addNotification("📶", "Offline Queue Synced", count + " queued judge score(s) published to live standings.");
+      addNotification("📶", "Puntajes sincronizados", count + " puntaje(s) de juez publicado(s) en la tabla en vivo.");
       render();
       return;
     }
@@ -1058,12 +1056,12 @@
           item.status = "APPROVED";
           const r = D.competitors.find(c => c.id === item.riderId);
           if (r) r.division = item.toDiv;
-          D.auditLog.unshift({ time: "Just now", text: "Organizer APPROVED " + item.riderName + " move: " + item.fromDiv + " → " + item.toDiv + "." });
-          addNotification("⚡", "Division Updated", item.riderName + " promoted to " + item.toDiv + " (live leaderboard updated).");
+          D.auditLog.unshift({ time: "Ahora mismo", text: "El organizador APROBÓ el cambio de " + item.riderName + ": " + item.fromDiv + " → " + item.toDiv + "." });
+          addNotification("⚡", "Categoría actualizada", item.riderName + " sube a " + item.toDiv + " (tabla en vivo actualizada).");
         } else {
           item.status = "OVERRIDDEN";
-          D.auditLog.unshift({ time: "Just now", text: "Organizer OVERRODE move for " + item.riderName + " (kept in " + item.fromDiv + ")." });
-          showToast("Override Logged", item.riderName + " kept in " + item.fromDiv + ".", "📜");
+          D.auditLog.unshift({ time: "Ahora mismo", text: "El organizador ANULÓ el cambio de " + item.riderName + " (se queda en " + item.fromDiv + ")." });
+          showToast("Anulación registrada", item.riderName + " se queda en " + item.fromDiv + ".", "📜");
         }
         render();
       }
@@ -1073,22 +1071,22 @@
     if (t.id === "btnCalcAge"){
       const age = Number($("#youthAgeIn")?.value);
       const out = $("#youthAgeOut");
-      if (!age || age < 7){ out.innerHTML = '<span style="color:var(--bad)">Enter a valid age (7–80).</span>'; return; }
-      let bracket = "Adult (AA / AAA / AAA+)";
+      if (!age || age < 7){ out.innerHTML = '<span style="color:var(--bad)">Escribe una edad válida (7–80).</span>'; return; }
+      let bracket = "Adultos (AA / AAA / AAA+)";
       if (age <= 11) bracket = "Juvenil 11";
       else if (age === 12) bracket = "Juvenil 12";
       else if (age <= 14) bracket = "Juvenil 13–14";
       else if (age <= 16) bracket = "Juvenil 15–16";
       else if (age <= 18) bracket = "Juvenil 17–18";
-      else if (age >= 40) bracket = "40+ Veteranos (also eligible for Open AAA/AA)";
-      out.innerHTML = '✅ Assigned Bracket for Age <b>' + age + '</b>: <b style="color:var(--ok)">' + bracket + '</b>';
+      else if (age >= 40) bracket = "40+ Veteranos (también elegible para AAA/AA abierta)";
+      out.innerHTML = '✅ Categoría asignada para la edad <b>' + age + '</b>: <b style="color:var(--ok)">' + bracket + '</b>';
       return;
     }
 
     if (t.dataset.rlang){ state.rulesLang = t.dataset.rlang; render(); return; }
 
     if (t.id === "btnGenTicket"){
-      const nm = ($("#ticketNameIn")?.value || "").trim() || "Guest Demo";
+      const nm = ($("#ticketNameIn")?.value || "").trim() || "Invitado (demo)";
       const tp = $("#ticketTypeSel")?.value || state.ticket.passType;
       state.ticket = {
         generated: true,
@@ -1098,7 +1096,7 @@
         scans: 0,
         lastScanAt: ""
       };
-      addNotification("🎟️", "Wallet Pass Issued (Demo)", "QR ticket ready for " + nm + ". Try Simulate Gate Scan twice!");
+      addNotification("🎟️", "Pase digital emitido (demo)", "Boleto QR listo para " + nm + ". ¡Prueba Simular escaneo en puerta dos veces!");
       render();
       return;
     }
@@ -1106,9 +1104,9 @@
       state.ticket.scans += 1;
       if (state.ticket.scans === 1){
         state.ticket.lastScanAt = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-        showToast("✅ GATE SCAN VALID", "Access granted for " + state.ticket.holder + ". Tap again to test duplicate protection!", "📷");
+        showToast("✅ ESCANEO VÁLIDO", "Acceso permitido para " + state.ticket.holder + ". ¡Toca otra vez para probar la protección contra duplicados!", "📷");
       } else {
-        showToast("⛔ DUPLICATE BLOCKED", "Ticket already scanned at " + state.ticket.lastScanAt + " — screenshot sharing blocked!", "🚨");
+        showToast("⛔ DUPLICADO BLOQUEADO", "El boleto ya fue escaneado a las " + state.ticket.lastScanAt + " — ¡se bloqueó el uso de capturas compartidas!", "🚨");
       }
       render();
       return;
@@ -1119,7 +1117,7 @@
       const ev = D.scheduleEvents.find(x => x.id === t.dataset.regEv);
       if (ev){
         ev.registered = !ev.registered;
-        showToast(ev.registered ? "✅ Registered (Demo)" : "Registration Removed", ev.name, "📅");
+        showToast(ev.registered ? "✅ Inscrito (demo)" : "Inscripción eliminada", ev.name, "📅");
         render();
       }
       return;
@@ -1129,7 +1127,7 @@
       const isNew = !state.picks[pid];
       state.picks[pid] = opt;
       if (isNew) state.fanPoints += 50;
-      showToast("🎯 Pick Saved", opt + (isNew ? " (+50 Fan Pts!)" : " updated"), "🎯");
+      showToast("🎯 Pronóstico guardado", opt + (isNew ? " (+50 pts de aficionado)" : " actualizado"), "🎯");
       render();
       return;
     }
@@ -1164,13 +1162,13 @@
     }
 
     if (t.id === "btnTriggerMission"){
-      triggerMissionPassed("Redonda Derecha < 30m", 150, "Alejandro Arpero scored 15 pts on El Relámpago at Lienzo Los Pinos!");
+      triggerMissionPassed("Redonda Derecha < 30m", 150, "¡Alejandro Arpero logró 15 pts con El Relámpago en el Lienzo Los Pinos!");
       return;
     }
 
     if (t.id === "btnSendInq"){
       closeModal();
-      showToast("🐎 Demo Inquiry Sent", "In production, this opens a verified buyer–seller chat with the horse's official record attached.", "🐎");
+      showToast("🐎 Consulta enviada (demo)", "En producción, esto abre un chat verificado entre comprador y vendedor con el récord oficial del caballo adjunto.", "🐎");
       return;
     }
   });
@@ -1180,7 +1178,7 @@
     if (!r) return;
     let c = r.colas.find(x => x.num === p.colaNum);
     if (!c){
-      c = { num: p.colaNum, horse: "Official Mount", fall: p.fall, dist: p.dist, fouls: p.fouls, j1: p.total, j2: p.total, j3: p.total, total: p.total, time: "Live", videoTime: "00:15" };
+      c = { num: p.colaNum, horse: "Caballo oficial", fall: p.fall, dist: p.dist, fouls: p.fouls, j1: p.total, j2: p.total, j3: p.total, total: p.total, time: "En vivo", videoTime: "00:15" };
       r.colas.push(c);
     } else {
       c[p.judgeRole] = p.total;
@@ -1190,7 +1188,7 @@
       c.total = Math.round((c.j1 + c.j2 + c.j3) / 3);
     }
     state.division = r.division;
-    addNotification("⚖️", "Live Score Updated · " + r.division, r.name + " Cola " + p.colaNum + " (" + p.judgeRole.toUpperCase() + ": " + p.total + " pts) → New Total: " + riderTotal(r) + " pts!");
+    addNotification("⚖️", "Puntaje en vivo actualizado · " + r.division, r.name + " · Colada " + p.colaNum + " (" + p.judgeRole.toUpperCase().replace("J", "Juez ") + ": " + p.total + " pts) → Nuevo total: " + riderTotal(r) + " pts!");
   }
 
   document.addEventListener("input", (e) => {

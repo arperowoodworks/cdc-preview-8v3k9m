@@ -4,7 +4,7 @@ window.CDC_DATA = {
     name: "Campeón de Campeones · XV Aniversario",
     organizer: "Promociones Arpero",
     venue: "Lienzo Charro Los Pinos · Alvarado, TX",
-    dates: "Nov 27–29, 2026",
+    dates: "27–29 nov 2026",
     igHandle: "@promociones_arpero",
     igUrl: "https://www.instagram.com/promociones_arpero/"
   },
@@ -36,7 +36,7 @@ window.CDC_DATA = {
       { id: "d40", label: "30–40 m", pts: 2, dq: false },
       { id: "d50", label: "40–50 m", pts: 1, dq: false },
       { id: "d60", label: "50–60 m", pts: 0, dq: false },
-      { id: "d60p", label: "> 60 m (DQ)", pts: 0, dq: true }
+      { id: "d60p", label: "> 60 m (descalificada)", pts: 0, dq: true }
     ],
     fouls: [
       { id: "f_saludo", label: "No saludar / No pachonear (−2)", pts: -2 },
@@ -299,7 +299,7 @@ window.CDC_DATA = {
       name: "El Relámpago",
       photo: "assets/alejandro-horse.jpg",
       breed: "Cuarto de Milla (AQHA)",
-      coat: "Prieto / Negro (dark black Cuarto de Milla with white front sock)",
+      coat: "Prieto / Negro (Cuarto de Milla negro con calcetín blanco en la mano)",
       age: 8,
       owner: "Alejandro Arpero",
       riderIds: ["alejandro-arpero"],
@@ -311,7 +311,7 @@ window.CDC_DATA = {
       colas: 42,
       avgCola: 9.8,
       bestCola: 15,
-      training: "4 yrs specialized coleadero training · Quick partidero burst, steady 60m stop, zero rail drift.",
+      training: "4 años de entrenamiento especializado en coleadero · Salida rápida del partidero, parada firme a los 60 m, sin abrirse a la barda.",
       estValue: "$18,000 – $25,000",
       forSale: false,
       price: null,
@@ -323,7 +323,7 @@ window.CDC_DATA = {
       name: "El Centenario",
       photo: "assets/horse-centenario.svg",
       breed: "Cuarto de Milla (AQHA)",
-      coat: "Tordillo (Dapple Grey)",
+      coat: "Tordillo",
       age: 6,
       owner: "Alejandro Arpero",
       riderIds: ["alejandro-arpero", "oscar-arpero-jr", "mateo-arpero"],
@@ -335,7 +335,7 @@ window.CDC_DATA = {
       colas: 18,
       avgCola: 8.6,
       bestCola: 13,
-      training: "2.5 yrs ranch + coleadero finishing · Calm temperament, great for AA or rising Juvenil riders.",
+      training: "2.5 años de rancho + acabado de coleadero · Temperamento tranquilo, ideal para AA o juveniles en ascenso.",
       estValue: "$10,000 – $14,000",
       forSale: true,
       price: "$12,500",
@@ -347,7 +347,7 @@ window.CDC_DATA = {
       name: "El Patrón",
       photo: "assets/horse-relampago.svg",
       breed: "Cuarto de Milla (AQHA)",
-      coat: "Colorado (Bay)",
+      coat: "Colorado",
       age: 9,
       owner: "Rafael Valdez",
       riderIds: ["rafael-valdez"],
@@ -359,7 +359,7 @@ window.CDC_DATA = {
       colas: 57,
       avgCola: 10.8,
       bestCola: 15,
-      training: "Elite AAA+ circuit veteran · Guadalajara & Texas champion mount.",
+      training: "Veterano del circuito de élite AAA+ · Montura campeona en Guadalajara y Texas.",
       estValue: "$28,000 – $35,000",
       forSale: false,
       price: null,
@@ -371,7 +371,7 @@ window.CDC_DATA = {
       name: "Don Julio",
       photo: "assets/horse-centenario.svg",
       breed: "Cuarto de Milla (AQHA)",
-      coat: "Bayo (Buckskin)",
+      coat: "Bayo",
       age: 7,
       owner: "Carlos Mendoza",
       riderIds: ["carlos-mendoza", "roberto-salinas"],
@@ -383,7 +383,7 @@ window.CDC_DATA = {
       colas: 45,
       avgCola: 10.2,
       bestCola: 15,
-      training: "Explosive gate exit & smooth right-side opening · Vet-checked Nov 2026.",
+      training: "Salida explosiva del partidero y apertura suave a la derecha · Revisado por veterinario en nov 2026.",
       estValue: "$20,000 – $26,000",
       forSale: true,
       price: "$22,000",
@@ -407,7 +407,7 @@ window.CDC_DATA = {
       colas: 36,
       avgCola: 10.4,
       bestCola: 15,
-      training: "High-speed border-circuit mare · Consistent sub-30m falls.",
+      training: "Yegua veloz del circuito fronterizo · Caídas constantes antes de 30 m.",
       estValue: "$22,000 – $28,000",
       forSale: false,
       price: null,
@@ -419,7 +419,7 @@ window.CDC_DATA = {
       name: "El Tapatío",
       photo: "assets/horse-centenario.svg",
       breed: "Cuarto de Milla (AQHA)",
-      coat: "Alazán (Sorrel)",
+      coat: "Alazán",
       age: 5,
       owner: "Héctor Treviño",
       riderIds: ["hector-trevino", "emiliano-cruz"],
@@ -431,7 +431,7 @@ window.CDC_DATA = {
       colas: 27,
       avgCola: 9.4,
       bestCola: 14,
-      training: "Young prospect ready for AAA jump · Clean X-rays & verified 2026 scorecards.",
+      training: "Prospecto joven listo para subir a AAA · Radiografías limpias y hojas de calificación 2026 verificadas.",
       estValue: "$14,000 – $17,500",
       forSale: true,
       price: "$15,800",
@@ -470,7 +470,7 @@ window.CDC_DATA = {
 
   /* Initial Notifications (Arpero Family app style) */
   notifications: [
-    { id: "n1", icon: "🤠", title: "Up-Next Alert · Categoría AAA", body: "Alejandro Arpero está a 2 turnos del partidero (3ª Cola).", time: "Ahora", unread: true },
+    { id: "n1", icon: "🤠", title: "Aviso de turno · Categoría AAA", body: "Alejandro Arpero está a 2 turnos del partidero (3ª Cola).", time: "Ahora", unread: true },
     { id: "n2", icon: "⚖️", title: "Puntaje Oficial Publicado", body: "Carlos Mendoza registró 15 pts (Redonda Derecha <30m) por J1/J2/J3.", time: "Hace 6 min", unread: true },
     { id: "n3", icon: "📢", title: "@promociones_arpero Anuncio", body: "Finales AAA+ programadas a las 5:30 PM en Lienzo Los Pinos.", time: "Hace 22 min", unread: true }
   ],
@@ -484,7 +484,7 @@ window.CDC_DATA = {
       fromDiv: "AA",
       toDiv: "AAA",
       type: "PROMOTION",
-      reason: "3 wins & 242 pts in last 12 months (exceeds AA cap: ≥2 wins or ≥100 pts/season).",
+      reason: "3 triunfos y 242 pts en los últimos 12 meses (supera el tope de AA: ≥2 triunfos o ≥100 pts por temporada).",
       status: "PENDING"
     },
     {
@@ -494,7 +494,7 @@ window.CDC_DATA = {
       fromDiv: "AA",
       toDiv: "AAA",
       type: "PROMOTION",
-      reason: "2 wins & 169 pts in last 12 months — eligible for AAA step-up review.",
+      reason: "2 triunfos y 169 pts en los últimos 12 meses — elegible para revisión de ascenso a AAA.",
       status: "PENDING"
     },
     {
@@ -504,22 +504,22 @@ window.CDC_DATA = {
       fromDiv: "AAA",
       toDiv: "AAA+",
       type: "PROMOTION",
-      reason: "Top 3 finish in 3 consecutive AAA events (avg 10.6 pts/cola).",
+      reason: "Entre los 3 primeros en 3 eventos AAA consecutivos (promedio 10.6 pts por cola).",
       status: "PENDING"
     }
   ],
 
   auditLog: [
-    { time: "Nov 27, 09:15", text: "System auto-verified Juvenil 13-14 bracket for Mateo Arpero (age 14)." },
-    { time: "Nov 27, 10:02", text: "Organizer approved Alejandro Arpero AAA eligibility (2025–2026 record)." }
+    { time: "27 nov, 09:15", text: "El sistema verificó automáticamente la categoría Juvenil 13-14 de Mateo Arpero (14 años)." },
+    { time: "27 nov, 10:02", text: "El organizador aprobó la elegibilidad de Alejandro Arpero en AAA (récord 2025–2026)." }
   ],
 
   /* Charro Plus Parity: Upcoming Coleadero Schedule Calendar */
   scheduleEvents: [
-    { id: "ev1", name: "Campeón de Campeones · XV Aniversario", date: "Nov 27–29, 2026", venue: "Lienzo Los Pinos · Alvarado, TX", fee: "$250 AAA / $200 AA", spots: "LIVE NOW", registered: true },
-    { id: "ev2", name: "Coleadero Navideño de Houston", date: "Dec 12–13, 2026", venue: "Lienzo El Potrero · Houston, TX", fee: "$200", spots: "14 spots left", registered: false },
-    { id: "ev3", name: "Gran Coleadero de Año Nuevo", date: "Jan 9–10, 2027", venue: "Rancho San Miguel · Waco, TX", fee: "$225", spots: "28 spots left", registered: false },
-    { id: "ev4", name: "Copa Charra Internacional", date: "Feb 6–8, 2027", venue: "Lienzo Jalisco · Guadalajara, MX", fee: "$300 USD", spots: "19 spots left", registered: false }
+    { id: "ev1", name: "Campeón de Campeones · XV Aniversario", date: "27–29 nov 2026", venue: "Lienzo Los Pinos · Alvarado, TX", fee: "$250 AAA / $200 AA", spots: "EN VIVO AHORA", registered: true },
+    { id: "ev2", name: "Coleadero Navideño de Houston", date: "12–13 dic 2026", venue: "Lienzo El Potrero · Houston, TX", fee: "$200", spots: "14 lugares disponibles", registered: false },
+    { id: "ev3", name: "Gran Coleadero de Año Nuevo", date: "9–10 ene 2027", venue: "Rancho San Miguel · Waco, TX", fee: "$225", spots: "28 lugares disponibles", registered: false },
+    { id: "ev4", name: "Copa Charra Internacional", date: "6–8 feb 2027", venue: "Lienzo Jalisco · Guadalajara, MX", fee: "$300 USD", spots: "19 lugares disponibles", registered: false }
   ],
 
   /* International Coleadores Ranking (U.S. + Mexico) */
@@ -550,42 +550,42 @@ window.CDC_DATA = {
   missions: [
     { id: "m1", title: "Redonda Derecha < 30m", desc: "Logra una caída perfecta de 15 pts en evento oficial", pts: 150, done: true },
     { id: "m2", title: "3 Colas Sin Castigo", desc: "Completa tus 3 pasadas con 0 puntos de infracción", pts: 200, done: true },
-    { id: "m3", title: "Subir al Podio AAA", desc: "Termina en el Top 3 en Campeón de Campeones", pts: 300, done: false },
+    { id: "m3", title: "Subir al Podio AAA", desc: "Termina entre los 3 primeros en Campeón de Campeones", pts: 300, done: false },
     { id: "m4", title: "Récord de Caballo Verificado", desc: "Registra 40+ colas oficiales con El Relámpago", pts: 250, done: true }
   ],
 
   /* Bilingual Official FMCH Rules & 2026 Convocatoria */
   rules: [
     {
-      cat: "Scoring / Calificaciones",
+      cat: "Calificaciones",
       esTitle: "Tabla de Caídas Base (FMCH Arts. 111–133)",
       esBody: "Redonda derecha: 12 pts · Media derecha: 10 pts · Sobre lomo derecha: 10 pts · Redonda contraria: 8 pts · Sobre lomo izquierda / Media contraria / Panzazo / Sentón / Molinete: 6 pts · Cero o Descalificación: 0 pts.",
       enTitle: "Base Fall Points (FMCH Arts. 111–133)",
       enBody: "Redonda derecha (Right full roll): 12 pts · Media derecha: 10 pts · Sobre lomo derecha: 10 pts · Redonda contraria: 8 pts · Left half / Belly / Sit / Spin: 6 pts · Zero or DQ: 0 pts."
     },
     {
-      cat: "Distance / Distancia",
+      cat: "Distancia",
       esTitle: "Adicionales por Distancia (60 metros)",
       esBody: "Derribar antes de 30m: +3 pts · Entre 30 y 40m: +2 pts · Entre 40 y 50m: +1 pt · Entre 50 y 60m: 0 pts · Pasando los 60m: Descalificada (0 pts). Pasando 70m: −4 pts de infracción.",
       enTitle: "Distance Bonuses (60m Strip)",
       enBody: "Fall before 30m: +3 pts · 30–40m: +2 pts · 40–50m: +1 pt · 50–60m: 0 pts · Past 60m: Disqualified (0 pts). Past 70m: −4 pt foul."
     },
     {
-      cat: "Fouls / Infracciones",
+      cat: "Infracciones",
       esTitle: "Infracciones Comunes (−2 y −4 pts)",
       esBody: "−2 pts: No saludar antes de 10m, no pachonear, no parar el caballo, chocar contra la barda, quitarse el sombrero, rienda en ramo. −4 pts: Amarrar arriba de la rodilla (no cuenta la caída), sombra en zona de 5m, más de un charro apachurrando.",
       enTitle: "Common Infractions (−2 & −4 pts)",
       enBody: "−2 pts: Missing saludo before 10m, missing pachoneo, failing to stop horse, hitting boards, removing hat, holding reins incorrectly. −4 pts: Tying above knee (fall void), helper in 5m zone, multiple riders pressing steer."
     },
     {
-      cat: "DQ / Descalificaciones",
+      cat: "Descalificaciones",
       esTitle: "Causas de Descalificación de la Oportunidad",
       esBody: "Usar guantes de cualquier tipo, aplicar brea o sustancias a la cola, caer del caballo, jalar solo con la mano sin arcionar, estribos amarrados (pierde las 3 colas), o recibir la cola de otra persona.",
       enTitle: "Disqualifications (Zero Score)",
       enBody: "Wearing gloves, applying resin/substances to tail, falling off horse, pulling steer down by hand without arción, tied stirrups (loses all 3 passes), or anyone handing the tail to the rider."
     },
     {
-      cat: "Divisions / Categorías",
+      cat: "Categorías",
       esTitle: "Promoción Automática, Veto y Juveniles",
       esBody: "Categorías: AAA+, AAA, AA, 40+ Veteranos y Juveniles por edad (11, 12, 13–14, 15–16, 17–18). El motor analiza triunfos y puntos de los últimos 12 meses para sugerir ascensos AA→AAA o vetos con aprobación y bitácora del organizador.",
       enTitle: "Auto-Promotion, Veto & Youth Brackets",

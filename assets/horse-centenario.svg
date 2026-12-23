@@ -1,13 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 150" width="240" height="150">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180" width="240" height="180">
   <defs>
     <linearGradient id="hbg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#252f4d"/>
       <stop offset="100%" stop-color="#0f2d52"/>
     </linearGradient>
   </defs>
-  <rect width="240" height="150" rx="16" fill="url(#hbg)"/>
-  <path d="M68 122 C70 92, 82 64, 104 46 L112 30 L122 42 C136 44, 152 54, 166 68 L174 82 C164 88, 154 84, 146 78 C136 88, 134 106, 138 122 Z" fill="#8b4513" stroke="#f7a325" stroke-width="2.5"/>
-  <circle cx="136" cy="58" r="3" fill="#fff"/>
-  <text x="16" y="28" font-family="Oswald, sans-serif" font-weight="700" font-size="15" fill="#f7a325" letter-spacing="1">VERIFIED AQHA</text>
-  <text x="16" y="138" font-family="Oswald, sans-serif" font-weight="700" font-size="18" fill="#ffffff" letter-spacing="1">EL CENTENARIO</text>
+  <rect width="240" height="180" fill="url(#hbg)"/>
+  <g transform="translate(0,14)">
+    <path d="M68 122 C70 92, 82 64, 104 46 L112 30 L122 42 C136 44, 152 54, 166 68 L174 82 C164 88, 154 84, 146 78 C136 88, 134 106, 138 122 Z" fill="#b9bfcc" stroke="#f7a325" stroke-width="2.5"/>
+    <circle cx="136" cy="58" r="3" fill="#fff"/>
+  </g>
+  <text x="120" y="26" text-anchor="middle" font-family="Oswald, sans-serif" font-weight="700" font-size="13" fill="#f7a325" letter-spacing="2">REGISTRO VERIFICADO</text>
+  <text x="120" y="166" text-anchor="middle" font-family="Oswald, sans-serif" font-weight="600" font-size="12" fill="#a7b0c8" letter-spacing="2">FOTO PRÓXIMAMENTE</text>
 </svg>
