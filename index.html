@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Campeón" />
+  <meta name="theme-color" content="#0b1730" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="assets/family-logo.svg" />
+  <link rel="apple-touch-icon" href="assets/family-logo.svg" />
+  <title>Campeón de Campeones · XV Aniversario (Preview)</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- FULL-SCREEN FAMILY LOGO SPLASH SCREEN -->
+  <div id="splash" role="dialog" aria-label="Cargando Campeón de Campeones">
+    <div class="splash-logo-wrap">
+      <img src="assets/family-logo.svg" alt="Promociones Arpero Family Crest" />
+    </div>
+    <h1 class="gta splash-title">CAMPEÓN DE CAMPEONES</h1>
+    <div class="gta splash-sub">PROMOCIONES ARPERO · XV ANIVERSARIO</div>
+    <div class="splash-bar"><i id="splashFill"></i></div>
+    <div class="splash-note" id="splashStatus">Cargando Lienzo Charro Los Pinos · Alvarado, TX…</div>
+    <button class="splash-skip" id="splashSkip" type="button">Tap to skip · Saltar</button>
+  </div>
+
+  <!-- SIMULATED PUSH NOTIFICATION BANNER -->
+  <div id="pushToast" role="status" aria-live="polite">
+    <div style="font-size:22px;line-height:1" id="toastIco">🔔</div>
+    <div style="flex:1;min-width:0">
+      <div class="gta" style="font-size:14px;color:var(--gold-soft)" id="toastTitle">ALERTA</div>
+      <div style="font-size:13px;color:#fff;margin-top:2px" id="toastBody"></div>
+    </div>
+    <button id="toastClose" type="button" style="color:var(--m);font-size:18px;padding:2px 6px">✕</button>
+  </div>
+
+  <!-- GTA MISSION PASSED OVERLAY -->
+  <div id="missionOverlay" hidden>
+    <div class="mp-title">MISSION PASSED!</div>
+    <div class="mp-sub" id="mpSub">RESPECT +150</div>
+    <div class="muted" id="mpDetail" style="margin-top:8px;max-width:340px"></div>
+    <button class="btn btn-primary" id="mpClose" type="button" style="margin-top:22px;min-width:180px">Continuar</button>
+  </div>
+
+  <!-- TOP HUD HEADER -->
+  <header id="topbar">
+    <div class="brand">
+      <img src="assets/family-logo.svg" alt="Promociones Arpero Logo" />
+      <div class="brand-txt">
+        <div class="gta brand-title">CAMPEÓN DE <b>CAMPEONES</b></div>
+        <div class="gta brand-sub">XV ANIVERSARIO · ALVARADO, TX</div>
+      </div>
+    </div>
+    <div class="hud-actions">
+      <button class="hud-btn" id="btnRiderMode" type="button" title="Toggle Rider Mode">🤠 RIDER</button>
+      <button class="hud-btn" id="btnNotifs" type="button" title="Notifications">🔔 <span class="badge" id="notifBadge">3</span></button>
+      <button class="hud-btn" id="btnVision" type="button" title="Pitch & Roadmap">ℹ️</button>
+    </div>
+  </header>
+
+  <!-- RIDER MODE / MODO JINETE HIGH-CONTRAST OUTDOOR BAR -->
+  <section class="rider-banner" id="riderBanner" aria-label="Modo Jinete">
+    <div class="rider-banner-top">
+      <div>
+        <div class="gta" style="font-size:12px;letter-spacing:.1em">🤠 MODO JINETE · HIGH-CONTRAST SUNLIGHT</div>
+        <div class="gta rider-turn" id="riderTurnText">ALEJANDRO ARPERO · UP IN 2 RIDERS (AAA)</div>
+      </div>
+      <button class="voice-btn" id="btnVoiceMic" type="button">🎙️ VOICE COMMAND</button>
+    </div>
+    <div class="voice-row">
+      <button class="voice-chip" data-voice="cuando sigo" type="button">“¿Cuándo sigo?”</button>
+      <button class="voice-chip" data-voice="puntaje alejandro" type="button">“Puntaje de Alejandro”</button>
+      <button class="voice-chip" data-voice="tabla aaa" type="button">“Tabla AAA”</button>
+      <button class="voice-chip" data-voice="reglas redonda" type="button">“Reglas Redonda”</button>
+    </div>
+    <div id="voiceReply" hidden></div>
+  </section>
+
+  <!-- MAIN APP CONTENT -->
+  <main id="app">
+    <div class="demo-strip">
+      <span>🧪 <b>Private Godfather Preview</b> · Sample data &amp; mocked payments</span>
+      <button id="openDemoInfo" type="button">Simulated vs Real</button>
+    </div>
+    <div id="viewRoot"></div>
+  </main>
+
+  <!-- BOTTOM 5-TAB NAVIGATION -->
+  <nav id="bottomNav" aria-label="Main Navigation">
+    <button class="nav-btn active" data-tab="live" type="button"><span class="ico">🔥</span><span class="lbl">Live</span></button>
+    <button class="nav-btn" data-tab="riders" type="button"><span class="ico">🤠</span><span class="lbl">Riders</span></button>
+    <button class="nav-btn" data-tab="horses" type="button"><span class="ico">🐎</span><span class="lbl">Horses</span></button>
+    <button class="nav-btn" data-tab="official" type="button"><span class="ico">⚖️</span><span class="lbl">Official</span></button>
+    <button class="nav-btn" data-tab="fan" type="button"><span class="ico">🎟️</span><span class="lbl">Fan &amp; Pass</span></button>
+  </nav>
+
+  <!-- MODAL BOTTOM SHEET -->
+  <div id="modalBackdrop" hidden>
+    <div id="modalSheet" role="dialog" aria-modal="true">
+      <div class="modal-head">
+        <h3 class="gta" id="modalTitle" style="margin:0;font-size:20px">Detail</h3>
+        <button class="modal-close" id="modalClose" type="button" aria-label="Close">✕</button>
+      </div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

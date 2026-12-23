@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160">
+  <defs>
+    <linearGradient id="rb" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1c2540"/>
+      <stop offset="100%" stop-color="#0b1730"/>
+    </linearGradient>
+  </defs>
+  <rect width="160" height="160" rx="24" fill="url(#rb)"/>
+  <circle cx="80" cy="70" r="26" fill="#d9a074"/>
+  <path d="M36 56 C55 40, 105 40, 124 56 C106 62, 54 62, 36 56 Z" fill="#f7a325"/>
+  <path d="M58 50 C62 28, 98 28, 102 50 Z" fill="#0f2d52" stroke="#f7a325" stroke-width="2.5"/>
+  <path d="M34 150 C38 112, 122 112, 126 150 Z" fill="#0f2d52" stroke="#f26a1b" stroke-width="3"/>
+  <path d="M72 115 L80 132 L88 115" fill="#f26a1b"/>
+  <text x="80" y="150" text-anchor="middle" font-family="Oswald, sans-serif" font-weight="700" font-size="13" fill="#ffd36e" letter-spacing="1.5">ALEJANDRO A.</text>
+</svg>

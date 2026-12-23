@@ -1,0 +1,16 @@
+{
+  "name": "Campeón de Campeones · XV Aniversario",
+  "short_name": "Campeón",
+  "description": "Promociones Arpero · Private Interactive Prototype",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0b1730",
+  "theme_color": "#0b1730",
+  "icons": [
+    {
+      "src": "assets/family-logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
