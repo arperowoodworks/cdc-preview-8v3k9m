@@ -61,14 +61,22 @@
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
 
   function riderTotal(r){
+    if (window.CDC_ADMIN && window.CDC_ADMIN.eventScore) return window.CDC_ADMIN.eventScore(r);
     return r.colas.reduce((sum, c) => sum + (Number(c.total) || 0), 0);
   }
 
   function getDivStandings(div){
+    const cmp = (window.CDC_ADMIN && window.CDC_ADMIN.compareStandings) || ((a, b) => riderTotal(b) - riderTotal(a));
+    const api = window.CDC_ADMIN && window.CDC_ADMIN.catApi;
+    if (api) return api.ridersInCat(div).slice().sort(api.compareInCat(div));
     return D.competitors
       .filter(r => r.division === div)
       .slice()
-      .sort((a, b) => riderTotal(b) - riderTotal(a));
+      .sort(cmp);
+  }
+  function anotadorResults(rid){
+    const st = window.CDC_ADMIN && window.CDC_ADMIN.store;
+    return st ? st.results().filter(x => x.source === "anotador" && x.riderId === rid) : [];
   }
 
   function avatarHtml(r, cls = "avatar-sm"){
@@ -102,7 +110,7 @@
     const attrs = opts.modal ? "" : ' type="button" data-open-rider="' + esc(r.id) + '"';
     return '<' + tag + ' class="bbcard' + (opts.compact ? " compact" : "") + '"' + attrs + '>' +
       '<div class="bb-in">' +
-        '<div class="bb-top"><span class="bb-corner">' + esc(r.division) + '</span><span class="bb-brand">CDC · XV ANIVERSARIO</span><span class="bb-corner alt">' + rank + '</span></div>' +
+        '<div class="bb-top"><span class="bb-corner">' + esc(r.cardCat || r.division) + '</span><span class="bb-brand">CDC · XV ANIVERSARIO</span><span class="bb-corner alt">' + rank + '</span></div>' +
         '<div class="bb-photo">' + photo + '</div>' +
         '<div class="bb-name">' + esc(r.name) + '</div>' +
         '<div class="bb-sub">' + (r.nickname ? '“' + esc(r.nickname) + '” · ' : '') + (r.age !== "" && r.age != null ? r.age + ' años · ' : '') + esc(r.homeLienzo) + (r.cardNumber ? ' · #' + esc(r.cardNumber) : '') + '</div>' +
@@ -111,10 +119,15 @@
           '<div><b>' + bestCola + '</b><span>Mejor colada</span></div>' +
           '<div><b>' + totalColas + '</b><span>Coladas</span></div>' +
           '<div><b>' + Number(seasonPts).toLocaleString() + '</b><span>Pts temporada</span></div>' +
-          '<div><b>' + rank + '</b><span>Lugar ' + esc(r.division) + '</span></div>' +
+          '<div><b>' + rank + '</b><span>Lugar ' + esc(r.cardCat || r.division) + '</span></div>' +
           '<div><b class="sm">' + esc(horses) + '</b><span>Caballo</span></div>' +
         '</div>' +
-        '<div class="bb-foot">DATOS DE EJEMPLO · PROMOCIONES ARPERO</div>' +
+        (r.phaseStats ? '<div class="bb-stats bb-phase">' +
+          '<div><b>' + (r.phaseStats.bestGeneral == null ? "—" : r.phaseStats.bestGeneral) + '</b><span>Mejor total general</span></div>' +
+          '<div><b>' + (r.phaseStats.finalsReached || 0) + '</b><span>Finales alcanzadas</span></div>' +
+          '<div><b>' + (r.phaseStats.titles || 0) + '</b><span>Títulos</span></div>' +
+        '</div>' : '') +
+        '<div class="bb-foot">' + (r.real ? 'RESULTADO REAL · TABLA GENERAL PUBLICADA' : (r.hasPublished ? 'INCLUYE RESULTADO REAL · CDC 2026' : 'DATOS DE EJEMPLO · PROMOCIONES ARPERO')) + '</div>' +
       '</div>' +
     '</' + tag + '>' +
     (adminBtn && !opts.modal ? '<div class="adm-card-actions">' + adminBtn + '</div>' : '');
@@ -247,6 +260,22 @@
     state.replayPlaying = false;
   }
 
+  function liveQueueHtml(){
+    const sc = window.CDC_SCORING;
+    const defaults = [
+      '<div class="q-slot now"><div class="lbl">EN PUERTA</div><div class="nm">Carlos Mendoza</div><div class="small">Cola 3 · AAA</div></div>',
+      '<div class="q-slot"><div class="lbl">SIGUE (2.º)</div><div class="nm">Alejandro Arpero</div><div class="small">El Relámpago</div></div>',
+      '<div class="q-slot"><div class="lbl">EN ESPERA (3.º)</div><div class="nm">Héctor Treviño</div><div class="small">Termina AA</div></div>'
+    ];
+    const st = window.CDC_ADMIN && window.CDC_ADMIN.store;
+    const anyScored = st && st.results().some(x => x.source === "anotador");
+    if (!sc || !anyScored) return defaults.join("");
+    const up = sc.upcoming(state.division, 3);
+    const labels = ["EN PUERTA", "SIGUE (2.º)", "EN ESPERA (3.º)"];
+    if (!up.length) return '<div class="q-slot"><div class="lbl">ORDEN DE SALIDA</div><div class="nm">Sin turnos pendientes</div><div class="small">' + esc(state.division) + '</div></div>';
+    return up.map((u, i) => '<div class="q-slot' + (i === 0 ? " now" : "") + '"><div class="lbl">' + labels[i] + '</div><div class="nm">' + esc(u.rider.name) + '</div><div class="small">Cola ' + u.colaNum + ' · ' + esc(state.division) + '</div></div>').join("");
+  }
+
   /* ===== VIEW 1: LIVE SCOREBOARD ===== */
   function renderLive(){
     const standings = getDivStandings(state.division);
@@ -256,8 +285,15 @@
     ).join("");
 
     const standingsRows = standings.length ? standings.map((r, i) => {
-      const tot = riderTotal(r);
-      const colasTxt = r.colas.map(c => 'C' + c.num + ':' + c.total).join(" · ");
+      const api = window.CDC_ADMIN && window.CDC_ADMIN.catApi;
+      const tot = api ? api.catScore(r, state.division) : riderTotal(r);
+      const cc = api ? api.catColas(r, state.division) : null;
+      const ar = anotadorResults(r.id).filter(x => (x.categoryScope || x.division || r.division) === state.division);
+      const colasTxt = cc !== null
+        ? cc + (cc === 1 ? ' colada' : ' coladas') + (ar.length ? ' · Infr. ' + ar.reduce((s, x) => s + (Number(x.infractionPts) || 0), 0) + ' · Adic. ' + ar.reduce((s, x) => s + (Number(x.bonusPts) || 0), 0) : '')
+        : r._autoStats && r.division !== state.division ? '' : r._autoStats
+        ? ((r.cardStats && r.cardStats.colas) || 0) + ' coladas' + (ar.length ? ' · Infr. ' + ar.reduce((s, x) => s + (Number(x.infractionPts) || 0), 0) + ' · Adic. ' + ar.reduce((s, x) => s + (Number(x.bonusPts) || 0), 0) : '')
+        : r.colas.map(c => 'C' + c.num + ':' + c.total).join(" · ");
       return '<button class="row-item" data-open-rider="' + esc(r.id) + '" type="button">' +
         '<div style="display:flex;align-items:center;gap:10px;min-width:0">' +
           '<div class="rank-num ' + (i === 0 ? "r1" : "") + '">' + (i + 1) + '</div>' +
@@ -310,9 +346,7 @@
           '</div>'
         ) : '') +
         '<div class="queue-grid">' +
-          '<div class="q-slot now"><div class="lbl">EN PUERTA</div><div class="nm">Carlos Mendoza</div><div class="small">Cola 3 · AAA</div></div>' +
-          '<div class="q-slot"><div class="lbl">SIGUE (2.º)</div><div class="nm">Alejandro Arpero</div><div class="small">El Relámpago</div></div>' +
-          '<div class="q-slot"><div class="lbl">EN ESPERA (3.º)</div><div class="nm">Héctor Treviño</div><div class="small">Termina AA</div></div>' +
+          liveQueueHtml() +
         '</div>' +
       '</div>' +
 
@@ -344,32 +378,7 @@
     '</div>';
 
     if (sub === "lookup"){
-      const alejandro = D.competitors.find(r => r.id === "alejandro-arpero") || D.competitors[0];
-      const adminBar = window.CDC_ADMIN && window.CDC_ADMIN.listAdminHtml ? window.CDC_ADMIN.listAdminHtml() : "";
-      const q = state.searchQuery.trim().toLowerCase();
-      const filtered = D.competitors.filter(r => {
-        const divOk = state.searchDiv === "ALL" || r.division === state.searchDiv;
-        const txtOk = !q || r.name.toLowerCase().includes(q) || r.division.toLowerCase().includes(q) || String(r.homeLienzo || "").toLowerCase().includes(q) || String(r.team || "").toLowerCase().includes(q) || String(r.nickname || "").toLowerCase().includes(q);
-        return divOk && txtOk;
-      });
-
-      return subNav + adminBar +
-        '<div class="bb-section-label"><span class="tag gold">CARTA DESTACADA · DATOS DE EJEMPLO</span></div>' +
-        (alejandro ? riderBaseballCard(alejandro) : '<div class="card small">No hay coleadores registrados.</div>') +
-        '<div style="height:12px"></div>' +
-
-        '<div class="card">' +
-          '<div class="sec-head"><h3 class="gta">Búsqueda pública de coleadores</h3><span class="tag">' + filtered.length + ' coleadores</span></div>' +
-          '<div style="display:grid;grid-template-columns:minmax(0,1fr) 118px;gap:8px;margin-bottom:10px">' +
-            '<input class="in" id="riderSearchIn" type="search" placeholder="Buscar nombre o lienzo…" value="' + esc(state.searchQuery) + '" />' +
-            '<select class="in" id="riderDivFilter">' +
-              '<option value="ALL">Todas</option>' +
-              D.divisions.map(d => '<option value="' + esc(d) + '" ' + (state.searchDiv === d ? "selected" : "") + '>' + esc(d) + '</option>').join("") +
-            '</select>' +
-          '</div>' +
-          '<div class="bb-grid">' + filtered.map(r => riderBaseballCard(r, { compact: true })).join("") + '</div>' +
-        '</div>';
-        '</div>';
+      if (window.CDC_CAROUSEL) return subNav + window.CDC_CAROUSEL.render(r => riderBaseballCard(r));
     }
 
     if (sub === "h2h"){
@@ -496,86 +505,13 @@
   function renderOfficial(){
     const sub = state.sub.official;
     const subNav = '<div class="subtabs">' +
-      '<button class="subtab ' + (sub === "judge" ? "active" : "") + '" data-sub="official:judge" type="button">Jueces</button>' +
+      '<button class="subtab ' + (sub === "judge" ? "active" : "") + '" data-sub="official:judge" type="button">Anotador</button>' +
       '<button class="subtab ' + (sub === "divisions" ? "active" : "") + '" data-sub="official:divisions" type="button">Categorías</button>' +
       '<button class="subtab ' + (sub === "rules" ? "active" : "") + '" data-sub="official:rules" type="button">Reglamento</button>' +
     '</div>';
 
     if (sub === "judge"){
-      if (!state.judgeUnlocked){
-        return subNav +
-          '<div class="card card-hero" style="text-align:center;padding:22px 16px">' +
-            '<div style="font-size:38px">⚖️</div>' +
-            '<h2 class="gta" style="margin:8px 0 4px">Tablero oficial de calificación de jueces</h2>' +
-            '<div class="muted" style="margin-bottom:14px">Reemplaza Excel en la caseta de 60 m. Cada juez captura su propio puntaje y la tabla en vivo se actualiza en menos de 1 segundo.</div>' +
-            '<div style="max-width:260px;margin:0 auto 10px">' +
-              '<input class="in" id="judgePinIn" type="password" inputmode="numeric" placeholder="PIN de demo: 1234" style="text-align:center;letter-spacing:.2em" />' +
-            '</div>' +
-            '<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">' +
-              '<button class="btn btn-primary" id="btnPinUnlock" type="button">Desbloquear con PIN</button>' +
-              '<button class="btn btn-ok" id="btnInstantUnlock" type="button">Desbloqueo de juez con 1 toque (demo)</button>' +
-            '</div>' +
-          '</div>';
-      }
-
-      const prev = calcJudgePreview();
-      return subNav +
-        '<div class="card">' +
-          '<div class="sec-head">' +
-            '<div><span class="tag ok">JUEZ DESBLOQUEADO · TABLA FMCH</span><h3 class="gta" style="margin-top:4px">Tablero de calificación en vivo</h3></div>' +
-            '<button class="btn btn-sm ' + (state.offlineMode ? "btn-bad" : "") + '" id="btnToggleOffline" type="button">' + (state.offlineMode ? "📡 Sin conexión" : "📶 En línea") + '</button>' +
-          '</div>' +
-          (state.offlineQueue.length ? (
-            '<div class="demo-strip" style="margin-bottom:10px">' +
-              '<span>📦 <b>' + state.offlineQueue.length + ' puntaje(s) guardado(s) sin conexión</b> (seguros en el dispositivo)</span>' +
-              '<button id="btnSyncOffline" type="button">Sincronizar</button>' +
-            '</div>'
-          ) : '') +
-          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">' +
-            '<select class="in" id="judgeRoleSel">' +
-              '<option value="j1" ' + (state.judgeRole === "j1" ? "selected" : "") + '>Juez 1</option>' +
-              '<option value="j2" ' + (state.judgeRole === "j2" ? "selected" : "") + '>Juez 2 (Lienzo)</option>' +
-              '<option value="j3" ' + (state.judgeRole === "j3" ? "selected" : "") + '>Juez 3 (línea de 60 m)</option>' +
-            '</select>' +
-            '<select class="in" id="judgeColaSel">' +
-              '<option value="1" ' + (state.judgeColaNum === 1 ? "selected" : "") + '>1ª Cola</option>' +
-              '<option value="2" ' + (state.judgeColaNum === 2 ? "selected" : "") + '>2ª Cola</option>' +
-              '<option value="3" ' + (state.judgeColaNum === 3 ? "selected" : "") + '>3ª Cola</option>' +
-            '</select>' +
-          '</div>' +
-          '<select class="in" id="judgeRiderSel" style="margin-bottom:10px">' +
-            D.competitors.map(r => '<option value="' + esc(r.id) + '" ' + (state.judgeRiderId === r.id ? "selected" : "") + '>' + esc(r.name) + ' (' + esc(r.division) + ' — En vivo: ' + riderTotal(r) + ' pts)</option>').join("") +
-          '</select>' +
-
-          '<div class="gta small" style="color:var(--gold-soft)">1. Caída base (calificación FMCH)</div>' +
-          '<div class="pad-grid">' +
-            D.scoring.baseFalls.map(f =>
-              '<button class="pad-btn ' + (state.judgeFallId === f.id ? "sel" : "") + '" data-jfall="' + esc(f.id) + '" type="button"><b>+' + f.pts + '</b><span>' + esc(f.label) + '</span></button>'
-            ).join("") +
-          '</div>' +
-
-          '<div class="gta small" style="color:var(--gold-soft);margin-top:8px">2. Adicional por distancia (60 m)</div>' +
-          '<div class="pad-grid four">' +
-            D.scoring.distances.map(d =>
-              '<button class="pad-btn ' + (state.judgeDistId === d.id ? (d.dq ? "sel-bad" : "sel") : "") + '" data-jdist="' + esc(d.id) + '" type="button"><b>' + (d.dq ? "DESC." : "+" + d.pts) + '</b><span>' + esc(d.label) + '</span></button>'
-            ).join("") +
-          '</div>' +
-
-          '<div class="gta small" style="color:var(--gold-soft);margin-top:8px">3. Infracciones / castigos (toca para marcar)</div>' +
-          '<div class="pad-grid">' +
-            D.scoring.fouls.map(f =>
-              '<button class="pad-btn ' + (state.judgeFoulIds.includes(f.id) ? "sel-bad" : "") + '" data-jfoul="' + esc(f.id) + '" type="button"><b>' + f.pts + '</b><span>' + esc(f.label) + '</span></button>'
-            ).join("") +
-          '</div>' +
-
-          '<div class="leader-box" style="margin-top:12px">' +
-            '<div><div class="small">PUNTAJE CALCULADO DE LA COLADA</div><div style="font-weight:700">' + esc(prev.fall.label) + ' · ' + esc(prev.dist.label) + (prev.foulPts ? ' · Infracciones ' + prev.foulPts : '') + '</div></div>' +
-            '<div class="gta" style="font-size:36px;color:' + (prev.dq ? "var(--bad)" : "var(--ok)") + '">' + prev.total + '</div>' +
-          '</div>' +
-          '<button class="btn btn-primary btn-block" id="btnSaveJudgeScore" type="button" style="margin-top:10px">' +
-            (state.offlineMode ? "📦 Guardar sin conexión" : "✅ Publicar puntaje en la tabla en vivo") +
-          '</button>' +
-        '</div>';
+      if (window.CDC_SCORING) return subNav + window.CDC_SCORING.render();
     }
 
     if (sub === "divisions"){
@@ -688,6 +624,7 @@
 
     if (sub === "events"){
       return subNav +
+        (window.CDC_EVENTS ? window.CDC_EVENTS.renderEvents() : '') +
         '<div class="card">' +
           '<div class="sec-head"><h3 class="gta">📅 Calendario de coleaderos</h3><span class="tag">U.S. &amp; MX</span></div>' +
           D.scheduleEvents.map(ev =>
@@ -784,6 +721,25 @@
   }
 
   /* ===== MODALS ===== */
+  function anotadorRowsHtml(r){
+    const rs = anotadorResults(r.id);
+    const imp = (window.CDC_ADMIN && window.CDC_ADMIN.store) ? window.CDC_ADMIN.store.results().filter(x => x.source === "import" && x.riderId === r.id) : [];
+    let h = "";
+    if (rs.length){
+      h += '<h4 class="gta" style="margin:14px 0 6px;color:var(--gold-soft)">⚖️ Coladas anotadas en vivo</h4>' + rs.map(x =>
+        '<div class="row-item"><div><div style="font-weight:700">Cola ' + x.colaNum + ': ' + esc(x.kind === "replay" ? "Repetición de oportunidad" : x.kind === "dq" ? "Descalificada" : (x.fallLabel || "") + (x.distLabel ? " (" + x.distLabel + ")" : "")) + '</div>' +
+        '<div class="small">Adicionales: <b>' + (x.bonusPts || 0) + '</b> · Infracciones: <b>' + (x.infractionPts || 0) + '</b></div></div>' +
+        '<div class="gta" style="font-size:20px;color:var(--ok)">' + (x.kind === "replay" ? "—" : x.total) + '</div></div>').join("");
+    }
+    if (imp.length){
+      h += '<h4 class="gta" style="margin:14px 0 6px;color:var(--gold-soft)">📥 Resultados importados</h4>' + imp.map(x =>
+        '<div class="row-item"><div><div style="font-weight:700">' + esc(x.event || "Resultado") + (x.colaNum ? ' · Cola ' + esc(x.colaNum) : '') + '</div>' +
+        '<div class="small">' + esc([x.date, x.division, x.horse, x.fallLabel].filter(Boolean).join(" · ")) + (x.place ? ' · Lugar ' + esc(x.place) : '') + '</div></div>' +
+        '<div class="gta" style="font-size:20px;color:var(--ok)">' + esc(x.total) + '</div></div>').join("");
+    }
+    return h;
+  }
+
   function openRiderModal(riderId){
     const r = D.competitors.find(x => x.id === riderId);
     if (!r) return;
@@ -811,6 +767,9 @@
         '</button>'
       ).join("") +
 
+      anotadorRowsHtml(r) +
+      (window.CDC_EVENTS && window.CDC_EVENTS.categoryEntriesHtml ? window.CDC_EVENTS.categoryEntriesHtml(r.id) : "") +
+      (window.CDC_DOCS ? window.CDC_DOCS.riderDocsHtml(r.id) : "") +
       '<h4 class="gta" style="margin:14px 0 6px;color:var(--gold-soft)">🐎 Caballos vinculados (récord verificado)</h4>' +
       horses.map(h =>
         '<button class="row-item" data-open-horse="' + esc(h.id) + '" type="button">' +
@@ -946,6 +905,7 @@
     else if (state.tab === "horses") root.innerHTML = renderHorses();
     else if (state.tab === "official") root.innerHTML = renderOfficial();
     else if (state.tab === "fan") root.innerHTML = renderFan();
+    if (state.tab === "riders" && state.sub.riders === "lookup" && window.CDC_CAROUSEL) window.CDC_CAROUSEL.afterRender();
   }
 
   /* ===== EVENT DELEGATION ===== */
@@ -1225,5 +1185,5 @@
   render();
   runSplash();
 
-  window.CDC_ADMIN = { D, state, render, openModal, closeModal, toast: showToast, $, esc };
+  window.CDC_ADMIN = { D, state, render, openModal, closeModal, toast: showToast, notify: addNotification, $, esc, riderTotal };
 })();

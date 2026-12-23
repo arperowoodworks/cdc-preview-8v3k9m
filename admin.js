@@ -22,7 +22,7 @@
   let pressFired = false;
 
   /* ---------- storage ---------- */
-  function emptyStore(){ return { version: 1, edits: {}, added: [], deleted: [] }; }
+  function emptyStore(){ return { version: 2, edits: {}, added: [], deleted: [], results: [], imports: [], undoStack: [], scoreLog: [], eventRules: { lola: true, secondArcionDq: false, custom: [] }, labels: {} }; }
   function loadStore(){
     try {
       const raw = localStorage.getItem(K_DATA);
@@ -47,9 +47,165 @@
     if (!D.competitors.find(r => r.id === state.h2hA)) state.h2hA = (D.competitors[0] || {}).id;
     if (!D.competitors.find(r => r.id === state.h2hB)) state.h2hB = (D.competitors[1] || D.competitors[0] || {}).id;
     if (!D.competitors.find(r => r.id === state.judgeRiderId)) state.judgeRiderId = (D.competitors[0] || {}).id;
+    D.competitors.forEach(r => { delete r._autoStats; delete r._pubPlace; delete r.cardCat; delete r.hasPublished; });
+    applyResults();
   }
   function isDefault(id){ return DEFAULTS.some(d => d.id === id); }
   function findRider(id){ return D.competitors.find(r => r.id === id); }
+
+  /* ---------- Resultados (importados o anotados) → estadísticas automáticas ---------- */
+  function has(v){ return v !== undefined && v !== null && v !== ""; }
+  function resultsOf(rid){ return (store.results || []).filter(x => x.riderId === rid); }
+  function applyResults(){
+    D.competitors.forEach(r => {
+      const rs = resultsOf(r.id);
+      if (!rs.length) return;
+      let counted = rs.filter(x => x.kind !== "replay" && x.phase !== "final");
+      const finals = rs.filter(x => x.kind !== "replay" && x.phase === "final");
+      // un coleador puede competir en varias categorías: las estadísticas de la tarjeta usan su mejor categoría
+      const catKey = (x) => (x.eventId || x.event || "ev") + "|" + (x.categoryScope || x.division || "");
+      const groups = {};
+      counted.forEach(x => { const k = catKey(x); groups[k] = (groups[k] || 0) + (Number(x.total) || 0); });
+      const gks = Object.keys(groups);
+      let bestK = null;
+      if (gks.length > 1){
+        const bestK = gks.slice().sort((a, b) => groups[b] - groups[a])[0];
+        counted = counted.filter(x => catKey(x) === bestK);
+      } else if (gks.length === 1) bestK = gks[0];
+      r._statCat = bestK ? bestK.split("|").slice(1).join("|") : "";
+      const perCola = counted.filter(x => !x.summary && x.kind !== "protest");
+      const protestPts = counted.filter(x => x.kind === "protest").reduce((a, x) => a + (Number(x.total) || 0), 0);
+      const summ = counted.filter(x => x.summary);
+      let colas = perCola.length, pts = 0, best = null;
+      perCola.forEach(x => { const t = Number(x.total) || 0; pts += t; if (best === null || t > best) best = t; });
+      summ.forEach(x => {
+        const t = Number(x.total) || 0;
+        pts += t;
+        colas += has(x.colas) ? Number(x.colas) || 0 : 1;
+        const b = has(x.best) ? Number(x.best) : (has(x.colas) && Number(x.colas) > 1 ? null : t);
+        if (b !== null && isFinite(b) && (best === null || b > best)) best = b;
+      });
+      const cs = Object.assign({}, r.cardStats || {});
+      pts += protestPts;
+      cs.seasonPts = pts;
+      cs.colas = colas;
+      cs.avg = colas > 0 ? Math.round((pts / colas) * 10) / 10 : 0;
+      if (best !== null) cs.best = best;
+      r.cardStats = cs;
+      r._autoStats = true;
+      // estadísticas de fases
+      const gen = {};
+      counted.forEach(x => { const k = (x.eventId || x.event || "ev") + "|" + (x.division || ""); gen[k] = (gen[k] || 0) + (Number(x.total) || 0); });
+      const genTotals = Object.keys(gen).map(k => gen[k]);
+      r.phaseStats = {
+        bestGeneral: genTotals.length ? Math.max.apply(null, genTotals) : null,
+        finalsReached: new Set(finals.map(x => x.eventId || x.event || "ev")).size,
+        titles: r.titles || 0
+      };
+    });
+    // resultados publicados: el lugar de la tarjeta es el lugar de su tabla publicada
+    D.competitors.forEach(r => {
+      if (!r._autoStats) return;
+      const pub = resultsOf(r.id).filter(x => x.source === "published" && x.phase !== "final" && x.publishedRank && (!r._statCat || (x.categoryScope || x.division) === r._statCat));
+      if (pub.length){
+        r.cardStats = Object.assign({}, r.cardStats, { place: pub[0].publishedRank });
+        r.cardCat = r._statCat || pub[0].categoryScope || "";
+        r._pubPlace = true;
+      }
+      const pubAny = resultsOf(r.id).some(x => x.source === "published");
+      if (pubAny && !r.real && !(r.colas && r.colas.length)) r.real = true;
+      if (pubAny) r.hasPublished = true;
+    });
+    // títulos: campeón = 1.º de la final de una categoría
+    if (window.CDC_EVENTS && window.CDC_EVENTS.champions){
+      const champs = window.CDC_EVENTS.champions();
+      D.competitors.forEach(r => { if (r.phaseStats) r.phaseStats.titles = champs[r.id] || 0; else if (champs[r.id]) r.phaseStats = { bestGeneral: null, finalsReached: 0, titles: champs[r.id] }; });
+    }
+    D.divisions.forEach(div => {
+      const list = D.competitors.filter(r => r.division === div);
+      if (!list.some(r => r._autoStats)) return;
+      const sorted = list.slice().sort(compareStandings);
+      let place = 0;
+      sorted.forEach((r, i) => {
+        if (i === 0 || compareStandings(sorted[i - 1], r) !== 0) place = i + 1;
+        if (r._autoStats && !r._pubPlace){ r.cardStats = Object.assign({}, r.cardStats, { place }); }
+      });
+    });
+  }
+  /* Orden de tabla: total, menos infracciones, menos adicionales, puntaje del equipo */
+  function inCat(r, x, cat){ return (x.categoryScope || x.division || r.division) === cat; }
+  function catResultsOf(r, cat){ return resultsOf(r.id).filter(x => x.kind !== "replay" && x.phase !== "final" && inCat(r, x, cat)); }
+  // coleadores de una categoría: los de esa división + los que tienen resultados en esa categoría
+  function ridersInCat(cat){
+    return D.competitors.filter(r => r.division === cat || catResultsOf(r, cat).length);
+  }
+  function catScore(r, cat){
+    const rs = catResultsOf(r, cat);
+    if (rs.length) return rs.reduce((s, x) => s + (Number(x.total) || 0), 0);
+    return r.division === cat ? demoTotal(r) : 0;
+  }
+  function catColas(r, cat){
+    const rs = catResultsOf(r, cat);
+    if (!rs.length) return null;
+    return rs.reduce((s, x) => s + (x.summary ? (has(x.colas) ? Number(x.colas) || 0 : 1) : 1), 0);
+  }
+  function compareInCat(cat){
+    return (a, b) => {
+      const d = catScore(b, cat) - catScore(a, cat);
+      if (d) return d;
+      const pa = resultsOf(a.id).filter(x => x.publishedRank && inCat(a, x, cat));
+      const pb = resultsOf(b.id).filter(x => x.publishedRank && inCat(b, x, cat));
+      if (pa.length && pb.length && pa[0].publishedRank !== pb[0].publishedRank) return pa[0].publishedRank - pb[0].publishedRank;
+      return 0;
+    };
+  }
+  const demoTotal = (r) => (r.colas || []).reduce((s, c) => s + (Number(c.total) || 0), 0);
+  // tablas por división: solo cuentan los resultados de esa división (un coleador puede competir en varias categorías)
+  function divResults(r){ return catResultsOf(r, r.division); }
+  function eventScore(r){
+    if (r._autoStats){
+      const rs = divResults(r);
+      if (!rs.length) return demoTotal(r);
+      return rs.reduce((s, x) => s + (Number(x.total) || 0), 0);
+    }
+    return demoTotal(r);
+  }
+  function tieStats(r){
+    const rs = divResults(r).filter(x => !x.summary);
+    if (rs.length){
+      return {
+        infr: rs.reduce((s, x) => s + (Number(x.infractionPts) || 0), 0),
+        bonus: rs.reduce((s, x) => s + (Number(x.bonusPts) || 0), 0)
+      };
+    }
+    const summ = divResults(r).filter(x => x.summary);
+    if (summ.length) return { infr: summ.reduce((s, x) => s + Math.abs(Number(x.infractionPts) || 0), 0), bonus: summ.reduce((s, x) => s + (Number(x.bonusPts) || 0), 0) };
+    return { infr: (r.colas || []).reduce((s, c) => s + Math.abs(Number(c.fouls) || 0), 0), bonus: 0 };
+  }
+  function teamScore(r){
+    if (!r.team) return 0;
+    return D.competitors.filter(x => x.team === r.team).reduce((s, x) => s + eventScore(x), 0);
+  }
+  function tieRule(){ const s = store; return (s.tieBreak === "published") ? "published" : "fmch"; }
+  function pubRank(r){
+    const rs = resultsOf(r.id).filter(x => x.publishedRank && ((x.categoryScope || x.division || r.division) === r.division));
+    return rs.length ? Math.min.apply(null, rs.map(x => Number(x.publishedRank))) : null;
+  }
+  function compareStandings(a, b){
+    const d = eventScore(b) - eventScore(a);
+    if (d) return d;
+    if (tieRule() === "fmch"){
+      const ta = tieStats(a), tb = tieStats(b);
+      if (ta.infr !== tb.infr) return ta.infr - tb.infr;
+      if (ta.bonus !== tb.bonus) return ta.bonus - tb.bonus;
+      const td = teamScore(b) - teamScore(a);
+      if (td) return td;
+    }
+    // se conserva el orden publicado cuando existe
+    const pa = pubRank(a), pb = pubRank(b);
+    if (pa !== null && pb !== null && pa !== pb) return pa - pb;
+    return 0;
+  }
 
   /* ---------- PIN (SHA-256 hash only) ---------- */
   function getPinRecord(){
@@ -210,6 +366,9 @@
       '<div class="adm-bar"><span class="tag gold">ADMIN ACTIVO</span><span class="small">' + D.competitors.length + ' coleadores · ' + edited + ' editado(s) · ' + (store.added || []).length + ' agregado(s)</span></div>' +
       '<div class="adm-actions">' +
         '<button class="btn btn-primary btn-block" id="admAddRider" type="button">➕ Agregar coleador</button>' +
+        '<button class="btn btn-primary btn-block" id="admImportResults" type="button">📥 Importar resultados (Excel/CSV)</button>' +
+        '<button class="btn btn-block" id="anRules" type="button">⚙️ Reglas del evento</button>' +
+        (A.eventsAdminHtml ? A.eventsAdminHtml() : '') +
         '<button class="btn btn-block" id="admExport" type="button">⬇️ Exportar datos (JSON)</button>' +
         '<button class="btn btn-block" id="admImportBtn" type="button">⬆️ Importar datos</button>' +
         '<input type="file" id="admImportFile" accept="application/json,.json" hidden />' +
@@ -327,6 +486,7 @@
       '<input type="hidden" id="admCompId" value="' + esc(c ? c.id : "") + '" />' +
       '<div class="small" style="margin-bottom:6px">Coleador: <b>' + esc(r.name) + '</b></div>' +
       field("admCompDate", "Fecha", v.date || "", 'type="date"') +
+      (window.CDC_EVENTS ? window.CDC_EVENTS.compLinkHtml(c || {}) : '') +
       field("admCompEvent", "Evento / lienzo", v.event || "") +
       '<label class="adm-lbl" for="admCompDiv">Categoría</label><select class="in" id="admCompDiv">' + divOpts + '</select>' +
       '<div class="adm-two">' +
@@ -425,7 +585,8 @@
     const cid = val("admCompId");
     const r = findRider(rid);
     if (!r) return;
-    const event = val("admCompEvent");
+    let event = val("admCompEvent");
+    if (!event && $("#admCompEventSel") && $("#admCompEventSel").value && window.CDC_EVENTS){ const ev0 = window.CDC_EVENTS.findEvent($("#admCompEventSel").value); if (ev0) event = ev0.name; }
     if (!event){ showErr("Escribe el evento o lienzo."); return; }
     const place = parseOpt("admCompPlace", "Lugar obtenido", { min: 1, int: true });
     const points = parseOpt("admCompPoints", "Puntos", { min: 0 });
@@ -444,6 +605,14 @@
       colas: colas.v === undefined ? "" : colas.v,
       notes: $("#admCompNotes") ? $("#admCompNotes").value.trim() : ""
     };
+    if ($("#admCompEventSel")){
+      comp.eventId = $("#admCompEventSel").value || "";
+      comp.dayId = $("#admCompDaySel") ? $("#admCompDaySel").value : "";
+      comp.loteId = $("#admCompLoteSel") ? $("#admCompLoteSel").value : "";
+      const EV = window.CDC_EVENTS;
+      const loc = EV && comp.loteId ? EV.locateLote(comp.loteId) : null;
+      if (loc && !(loc.lote.riderIds || []).includes(rid)){ loc.lote.riderIds = (loc.lote.riderIds || []).concat([rid]); saveStore(); }
+    }
     let list = (r.competitions || []).slice();
     if (cid) list = list.map(x => x.id === cid ? comp : x);
     else list.push(comp);
@@ -537,6 +706,7 @@
       '<span class="tag gold">MODO ADMINISTRADOR</span>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
         '<button class="btn btn-primary btn-sm" id="admAddRider" type="button">➕ Agregar coleador</button>' +
+        '<button class="btn btn-sm" id="admImportResults2" type="button">📥 Importar resultados</button>' +
         '<button class="btn btn-sm" id="admPanel" type="button">⚙️ Ajustes de administrador</button>' +
       '</div></div>';
   };
@@ -681,6 +851,18 @@
     }
     if (el.id === "admImportFile" && el.files && el.files[0]) importData(el.files[0]);
   });
+
+  A.catApi = { ridersInCat, catScore, catColas, compareInCat, catResultsOf };
+  A.store = {
+    get: () => store,
+    save: saveStore,
+    apply: () => { applyStore(); },
+    results: () => (store.results || []).slice(),
+    empty: emptyStore,
+    clone
+  };
+  A.compareStandings = compareStandings;
+  A.eventScore = eventScore;
 
   /* ---------- init: apply saved edits before first paint ---------- */
   applyStore();
