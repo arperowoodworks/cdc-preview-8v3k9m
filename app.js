@@ -85,12 +85,16 @@
     opts = opts || {};
     const standings = getDivStandings(r.division);
     const idx = standings.findIndex(x => x.id === r.id);
-    const rank = idx >= 0 ? "#" + (idx + 1) : "—";
+    const cs = r.cardStats || {};
+    const has = (v) => v !== undefined && v !== null && v !== "";
+    const rank = has(cs.place) ? "#" + cs.place : (idx >= 0 ? "#" + (idx + 1) : "—");
     const n = Math.max(1, r.colas.length);
-    const avg = (riderTotal(r) / n).toFixed(1);
-    const totalColas = (r.seasons || []).reduce((a, x) => a + (Number(x.events) || 0) * 3, 0) || r.colas.length;
-    const seasonPts = (r.seasons && r.seasons[0]) ? r.seasons[0].totalPts : r.lifetimePoints;
-    const horses = D.horses.filter(h => (r.horseIds || []).includes(h.id)).map(h => h.name).join(" · ") || "—";
+    const avg = has(cs.avg) ? Number(cs.avg).toFixed(1) : (riderTotal(r) / n).toFixed(1);
+    const totalColas = has(cs.colas) ? cs.colas : ((r.seasons || []).reduce((a, x) => a + (Number(x.events) || 0) * 3, 0) || r.colas.length);
+    const seasonPts = has(cs.seasonPts) ? cs.seasonPts : ((r.seasons && r.seasons[0]) ? r.seasons[0].totalPts : r.lifetimePoints);
+    const bestCola = has(cs.best) ? cs.best : r.bestCola;
+    const horses = (typeof r.horsesText === "string" ? r.horsesText.trim() : "") || D.horses.filter(h => (r.horseIds || []).includes(h.id)).map(h => h.name).join(" · ") || "—";
+    const adminBtn = window.CDC_ADMIN && window.CDC_ADMIN.cardAdminHtml ? window.CDC_ADMIN.cardAdminHtml(r) : "";
     const photo = r.photo
       ? '<img src="' + esc(r.photo) + '" alt="' + esc(r.name) + '" />'
       : '<div class="bc-ph"><span class="bc-ph-ini">' + esc(initialsOf(r.name)) + '</span><span class="bc-ph-note">Foto próximamente</span></div>';
@@ -101,10 +105,10 @@
         '<div class="bb-top"><span class="bb-corner">' + esc(r.division) + '</span><span class="bb-brand">CDC · XV ANIVERSARIO</span><span class="bb-corner alt">' + rank + '</span></div>' +
         '<div class="bb-photo">' + photo + '</div>' +
         '<div class="bb-name">' + esc(r.name) + '</div>' +
-        '<div class="bb-sub">' + r.age + ' años · ' + esc(r.homeLienzo) + '</div>' +
+        '<div class="bb-sub">' + (r.nickname ? '“' + esc(r.nickname) + '” · ' : '') + (r.age !== "" && r.age != null ? r.age + ' años · ' : '') + esc(r.homeLienzo) + (r.cardNumber ? ' · #' + esc(r.cardNumber) : '') + '</div>' +
         '<div class="bb-stats">' +
           '<div><b>' + avg + '</b><span>Promedio</span></div>' +
-          '<div><b>' + r.bestCola + '</b><span>Mejor colada</span></div>' +
+          '<div><b>' + bestCola + '</b><span>Mejor colada</span></div>' +
           '<div><b>' + totalColas + '</b><span>Coladas</span></div>' +
           '<div><b>' + Number(seasonPts).toLocaleString() + '</b><span>Pts temporada</span></div>' +
           '<div><b>' + rank + '</b><span>Lugar ' + esc(r.division) + '</span></div>' +
@@ -112,7 +116,8 @@
         '</div>' +
         '<div class="bb-foot">DATOS DE EJEMPLO · PROMOCIONES ARPERO</div>' +
       '</div>' +
-    '</' + tag + '>';
+    '</' + tag + '>' +
+    (adminBtn && !opts.modal ? '<div class="adm-card-actions">' + adminBtn + '</div>' : '');
   }
   function horseBaseballCard(h, opts){
     opts = opts || {};
@@ -339,17 +344,18 @@
     '</div>';
 
     if (sub === "lookup"){
-      const alejandro = D.competitors.find(r => r.id === "alejandro-arpero");
+      const alejandro = D.competitors.find(r => r.id === "alejandro-arpero") || D.competitors[0];
+      const adminBar = window.CDC_ADMIN && window.CDC_ADMIN.listAdminHtml ? window.CDC_ADMIN.listAdminHtml() : "";
       const q = state.searchQuery.trim().toLowerCase();
       const filtered = D.competitors.filter(r => {
         const divOk = state.searchDiv === "ALL" || r.division === state.searchDiv;
-        const txtOk = !q || r.name.toLowerCase().includes(q) || r.division.toLowerCase().includes(q) || r.homeLienzo.toLowerCase().includes(q) || r.team.toLowerCase().includes(q);
+        const txtOk = !q || r.name.toLowerCase().includes(q) || r.division.toLowerCase().includes(q) || String(r.homeLienzo || "").toLowerCase().includes(q) || String(r.team || "").toLowerCase().includes(q) || String(r.nickname || "").toLowerCase().includes(q);
         return divOk && txtOk;
       });
 
-      return subNav +
+      return subNav + adminBar +
         '<div class="bb-section-label"><span class="tag gold">CARTA DESTACADA · DATOS DE EJEMPLO</span></div>' +
-        riderBaseballCard(alejandro) +
+        (alejandro ? riderBaseballCard(alejandro) : '<div class="card small">No hay coleadores registrados.</div>') +
         '<div style="height:12px"></div>' +
 
         '<div class="card">' +
@@ -781,10 +787,12 @@
   function openRiderModal(riderId){
     const r = D.competitors.find(x => x.id === riderId);
     if (!r) return;
-    const horses = D.horses.filter(h => r.horseIds.includes(h.id));
+    const horses = D.horses.filter(h => (r.horseIds || []).includes(h.id));
+    const adminProfile = window.CDC_ADMIN && window.CDC_ADMIN.profileHtml ? window.CDC_ADMIN.profileHtml(r) : "";
     const html = '' +
       riderBaseballCard(r, { modal: true }) +
-      '<div class="small" style="margin:8px 0 4px">Historial: ' + esc(r.divisionHistory.join(" → ")) + ' · ' + esc(r.city) + '</div>' +
+      adminProfile +
+      '<div class="small" style="margin:8px 0 4px">Historial: ' + esc((r.divisionHistory || []).join(" → ")) + ' · ' + esc(r.city) + '</div>' +
       '<div class="stat-grid four">' +
         '<div class="stat-box"><b>' + r.wins + '</b><span>Triunfos</span></div>' +
         '<div class="stat-box"><b>' + r.lifetimePoints.toLocaleString() + '</b><span>Histórico</span></div>' +
@@ -1216,4 +1224,6 @@
   updateNotifBadge();
   render();
   runSplash();
+
+  window.CDC_ADMIN = { D, state, render, openModal, closeModal, toast: showToast, $, esc };
 })();
