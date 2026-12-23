@@ -89,6 +89,8 @@ body.rider-mode .rider-banner{display:block!important}
 .splash-bar i{display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--o),var(--gold-soft));border-radius:99px;transition:width 1.6s cubic-bezier(.2,.8,.2,1)}
 .splash-note{margin-top:12px;font-size:12px;color:var(--m)}
 .splash-skip{margin-top:20px;padding:10px 18px;border-radius:99px;border:1px solid rgba(255,255,255,.25);color:#fff;font-size:13px;font-weight:600;background:rgba(255,255,255,.06)}
+.splash-cdc-wrap{position:absolute;left:50%;bottom:calc(var(--sab) + 26px);transform:translateX(-50%);display:flex;justify-content:center;width:100%;pointer-events:none}
+.splash-cdc-logo{width:148px;max-width:44vw;height:auto;filter:drop-shadow(0 6px 18px rgba(0,0,0,.55));opacity:.96}
 
 /* ===== TOP HUD HEADER ===== */
 #topbar{
