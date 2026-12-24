@@ -626,19 +626,6 @@
       return subNav +
         (window.CDC_EVENTS ? window.CDC_EVENTS.renderEvents() : '') +
         '<div class="card">' +
-          '<div class="sec-head"><h3 class="gta">📅 Calendario de coleaderos</h3><span class="tag">U.S. &amp; MX</span></div>' +
-          D.scheduleEvents.map(ev =>
-            '<div class="ig-post">' +
-              '<div class="ig-head"><b>' + esc(ev.name) + '</b><span class="tag ' + (ev.registered ? "ok" : "o") + '">' + esc(ev.spots) + '</span></div>' +
-              '<div class="small">' + esc(ev.date) + ' · ' + esc(ev.venue) + ' · Cuota: ' + esc(ev.fee) + '</div>' +
-              '<button class="btn btn-sm ' + (ev.registered ? "btn-ok" : "btn-primary") + '" data-reg-ev="' + esc(ev.id) + '" style="margin-top:8px" type="button">' +
-                (ev.registered ? "✅ Inscrito (demo)" : "Inscribirme con 1 toque (demo)") +
-              '</button>' +
-            '</div>'
-          ).join("") +
-        '</div>' +
-
-        '<div class="card">' +
           '<div class="sec-head"><h3 class="gta">🎯 Pronósticos gratis para la afición</h3><span class="tag gold">Por diversión · sin apuestas</span></div>' +
           '<div class="small" style="margin-bottom:8px">Tus puntos de aficionado: <b style="color:var(--ok)">' + state.fanPoints + ' pts</b> (lugar #4 en la tabla de aficionados del lienzo)</div>' +
           D.pickem.map(p =>
